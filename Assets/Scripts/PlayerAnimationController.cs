@@ -126,18 +126,9 @@ public class PlayerAnimationController : MonoBehaviour
                 checkVec = input;
             }
 
-            // Select a single cardinal direction.
-            if (Mathf.Abs(checkVec.x) > Mathf.Abs(checkVec.y))
-            {
-                facingDirection = checkVec.x > 0f
-                    ? Vector2.right
-                    : Vector2.left;
-            }
-            else
-            {
-                facingDirection = checkVec.y > 0f
-                    ? Vector2.up
-                    : Vector2.down;
+            if (checkVec.sqrMagnitude > 0.0001f)
+{
+                facingDirection = GetEightDirection(checkVec);
             }
         }
 
@@ -182,6 +173,29 @@ public class PlayerAnimationController : MonoBehaviour
         else
         {
             animator.speed = 1.0f;
+        }
+    }
+
+    private Vector2 GetEightDirection(Vector2 direction)
+    {
+        float angle = Mathf.Atan2(
+            direction.y,
+            direction.x
+        ) * Mathf.Rad2Deg;
+
+        int sector = Mathf.RoundToInt(angle / 45f);
+
+        switch ((sector + 8) % 8)
+        {
+            case 0: return new Vector2(1, 0);
+            case 1: return new Vector2(1, 1);
+            case 2: return new Vector2(0, 1);
+            case 3: return new Vector2(-1, 1);
+            case 4: return new Vector2(-1, 0);
+            case 5: return new Vector2(-1, -1);
+            case 6: return new Vector2(0, -1);
+            case 7: return new Vector2(1, -1);
+            default: return Vector2.down;
         }
     }
 
