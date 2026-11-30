@@ -147,4 +147,13 @@ public class PlayerStatsUI : MonoBehaviour
         if (panelAnimator != null)
             panelAnimator.Close();
     }
+
+    public void OpenCoinUpgrades()
+    {
+        if (panelAnimator != null)
+            panelAnimator.Open();
+
+        ShowTab(false);
+        RefreshAll();
+    }
 }

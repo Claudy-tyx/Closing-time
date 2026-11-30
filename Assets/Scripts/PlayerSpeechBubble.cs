@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.Audio;
+using System;
 
 public class PlayerSpeechBubble : MonoBehaviour
 {
@@ -40,12 +41,18 @@ public class PlayerSpeechBubble : MonoBehaviour
     private const int BigCharacterLimit = 90;
 
     private Coroutine notificationRoutine;
+    private UnityEngine.Object constantNotificationOwner;
+    private string constantNotificationMessage;
 
     private readonly Queue<string> dialoguePages =
         new Queue<string>();
 
     private bool dialogueActive;
     private bool waitingForMouseRelease;
+
+    private Action onDialogueFinished;
+
+    public bool IsDialogueActive => dialogueActive;
     private Vector3 smallOriginalScale;
 
     private void Awake()
@@ -67,6 +74,55 @@ public class PlayerSpeechBubble : MonoBehaviour
         smallCanvasGroup.alpha = 0f;
         smallCanvasGroup.blocksRaycasts = false;
         smallCanvasGroup.interactable = false;
+    }
+
+    public void ShowConstantNotification(
+        string message,
+        UnityEngine.Object owner)
+    {
+        if (owner == null)
+            return;
+
+        constantNotificationOwner = owner;
+        constantNotificationMessage = message;
+
+        DisplayConstantNotification();
+    }
+
+    private void DisplayConstantNotification()
+    {
+        if (notificationRoutine != null)
+        {
+            StopCoroutine(notificationRoutine);
+            notificationRoutine = null;
+        }
+
+        smallText.text = constantNotificationMessage;
+
+        if (smallItemImage != null)
+            smallItemImage.gameObject.SetActive(false);
+
+        smallRect.localScale = smallOriginalScale;
+        smallCanvasGroup.alpha = 1f;
+
+        smallBubble.SetActive(true);
+    }
+
+    public void HideConstantNotification(
+        UnityEngine.Object owner)
+    {
+        if (constantNotificationOwner != owner)
+            return;
+
+        constantNotificationOwner = null;
+        constantNotificationMessage = null;
+
+        // Allow an existing timed notification to finish.
+        if (notificationRoutine != null)
+            return;
+
+        smallCanvasGroup.alpha = 0f;
+        smallBubble.SetActive(false);
     }
 
     private void PlayBubblePop()
@@ -179,6 +235,14 @@ public class PlayerSpeechBubble : MonoBehaviour
             Mathf.Max(0f, duration)
         );
 
+        // Restore the constant message after a temporary notification.
+        if (constantNotificationOwner != null)
+        {
+            notificationRoutine = null;
+            DisplayConstantNotification();
+            yield break;
+        }
+
         elapsed = 0f;
 
         while (elapsed < fadeDuration)
@@ -200,19 +264,44 @@ public class PlayerSpeechBubble : MonoBehaviour
             smallItemImage.gameObject.SetActive(false);
 
         notificationRoutine = null;
+        if (constantNotificationOwner != null)
+            DisplayConstantNotification();
     }
 
     // BIG BUBBLE
 
-    public void ShowDialogue(string message)
+    public void ShowDialogue(
+        string message,
+        Action onFinished = null)
+    {
+        ShowDialoguePages(
+            new string[] { message },
+            onFinished
+        );
+    }
+
+    public void ShowDialoguePages(
+        string[] messages,
+        Action onFinished = null)
     {
         dialoguePages.Clear();
 
-        foreach (string page in SplitIntoPages(message))
-            dialoguePages.Enqueue(page);
+        if (messages != null)
+        {
+            foreach (string message in messages)
+            {
+                foreach (string page in SplitIntoPages(message))
+                    dialoguePages.Enqueue(page);
+            }
+        }
 
         if (dialoguePages.Count == 0)
+        {
+            onFinished?.Invoke();
             return;
+        }
+
+        onDialogueFinished = onFinished;
 
         bool wasVisible = bigBubble.activeSelf;
 
@@ -231,7 +320,11 @@ public class PlayerSpeechBubble : MonoBehaviour
     {
         if (dialoguePages.Count == 0)
         {
+            Action callback = onDialogueFinished;
+
             CloseDialogue();
+
+            callback?.Invoke();
             return;
         }
 
@@ -242,7 +335,10 @@ public class PlayerSpeechBubble : MonoBehaviour
     {
         dialogueActive = false;
         waitingForMouseRelease = false;
+
         dialoguePages.Clear();
+        onDialogueFinished = null;
+
         bigBubble.SetActive(false);
     }
 

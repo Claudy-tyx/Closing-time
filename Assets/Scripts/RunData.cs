@@ -91,10 +91,13 @@ public class RunData : ScriptableObject
     [SerializeField] private int totalCoinsCollected;
 
     [Header("Bartender Milestones")]
+    [SerializeField] private bool introductionCompleted;
     [SerializeField] private bool firstUpgradeTutorialCompleted;
+    [SerializeField] private bool coinUpgradeTutorialCompleted;
     [SerializeField] private bool thirdFailureRewardClaimed;
     [SerializeField] private bool fifthFailureRewardClaimed;
     [SerializeField] private bool pubMapUnlocked;
+    [SerializeField] private bool homeLocationRevealed;
 
     [Header("Damage Tracking")]
     [SerializeField] private DamageCause lastDamageCause =
@@ -106,6 +109,11 @@ public class RunData : ScriptableObject
     [System.NonSerialized] private float playthroughStartTime;
     [System.NonSerialized] private bool playthroughStarted;
     [System.NonSerialized] private bool playthroughFinished;
+
+    [Header("Consumed Items This Run")]
+    [SerializeField] private List<string> consumedItemIds =
+        new List<string>();
+        
         
 
     public event Action OnDataChanged;
@@ -265,6 +273,15 @@ public class RunData : ScriptableObject
 
     public bool PubMapUnlocked => pubMapUnlocked;
 
+    public bool IntroductionCompleted =>
+        introductionCompleted;
+
+    public bool CoinUpgradeTutorialCompleted =>
+        coinUpgradeTutorialCompleted;
+
+    public bool HomeLocationRevealed =>
+        homeLocationRevealed;
+
     public DamageCause LastDamageCause => lastDamageCause;
 
     public float TotalPlaythroughTime
@@ -359,6 +376,24 @@ public class RunData : ScriptableObject
         pubMapUnlocked = true;
     }
 
+    public void CompleteIntroduction()
+    {
+        introductionCompleted = true;
+        NotifyChanged();
+    }
+
+    public void CompleteCoinUpgradeTutorial()
+    {
+        coinUpgradeTutorialCompleted = true;
+        NotifyChanged();
+    }
+
+    public void RevealHomeLocation()
+    {
+        homeLocationRevealed = true;
+        NotifyChanged();
+    }
+
     public bool SpendCoins(int amount)
     {
         if (amount < 0 || coins < amount)
@@ -376,10 +411,13 @@ public class RunData : ScriptableObject
         totalFailedRuns = 0;
         totalCoinsCollected = 0;
 
+        introductionCompleted = false;
         firstUpgradeTutorialCompleted = false;
+        coinUpgradeTutorialCompleted = false;
         thirdFailureRewardClaimed = false;
         fifthFailureRewardClaimed = false;
         pubMapUnlocked = false;
+        homeLocationRevealed = false;
 
         lastDamageCause = DamageCause.Unknown;
 
@@ -706,6 +744,7 @@ public class RunData : ScriptableObject
 
         coinsCollected = 0;
         drinksPurchased = 0;
+        ClearConsumedItems();
 
         if (collectedTrash == null)
             collectedTrash = new List<CollectedTrashItem>();
@@ -763,5 +802,38 @@ public class RunData : ScriptableObject
     private void NotifyChanged()
     {
         OnDataChanged?.Invoke();
+    }
+
+    public bool HasConsumedItem(string itemId)
+    {
+        if (string.IsNullOrWhiteSpace(itemId))
+            return false;
+
+        return consumedItemIds != null &&
+            consumedItemIds.Contains(itemId);
+    }
+
+    public void MarkItemConsumed(string itemId)
+    {
+        if (string.IsNullOrWhiteSpace(itemId))
+            return;
+
+        if (consumedItemIds == null)
+            consumedItemIds = new List<string>();
+
+        if (consumedItemIds.Contains(itemId))
+            return;
+
+        consumedItemIds.Add(itemId);
+
+        NotifyChanged();
+    }
+
+    public void ClearConsumedItems()
+    {
+        if (consumedItemIds == null)
+            consumedItemIds = new List<string>();
+        else
+            consumedItemIds.Clear();
     }
 }

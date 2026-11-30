@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: de955fb1a2682461580df2963e634be6
+guid: 95a86227e22134fb49d5e84fa64aa231
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2032401154826809118
-    second: popsicle_yellow_0
+      213: 2915735795303745478
+    second: "Screenshot 2026-11-30 at 4.01.07\u202FPM_0"
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,14 +46,14 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 32
+  spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
-  spriteGenerateFallbackPhysicsShape: 0
+  spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationMethod: 0
@@ -77,7 +77,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: popsicle_yellow_0
+      name: "Screenshot 2026-11-30 at 4.01.07\u202FPM_0"
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 16
-        height: 16
+        width: 570
+        height: 434
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e1fab8a051a843c10800000000000000
-      internalID: 2032401154826809118
+      spriteID: 6c788f1f146c67820800000000000000
+      internalID: 2915735795303745478
       vertices: []
       indices: 
       edges: []
@@ -140,7 +140,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      popsicle_yellow_0: 2032401154826809118
+      "Screenshot 2026-11-30 at 4.01.07\u202FPM_0": 2915735795303745478
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -7,6 +7,27 @@ public class BartenderNPC : InteractableObject
     [SerializeField] private BartenderDialogueUI dialogueUI;
     [SerializeField] private PlayerStatsUI playerStatsUI;
 
+    [Header("First Time Introduction")]
+    [SerializeField] private PlayerSpeechBubble playerSpeechBubble;
+
+    [TextArea(2, 5)]
+    [SerializeField] private string[] introductionLines =
+    {
+        "Finally awake, are you?",
+        "You've had quite a night. It's getting late.",
+        "You should probably get yourself home.",
+        "I'd give you directions, but I've no idea where you live.",
+        "You'll have to find your own way back. Take care!"
+    };
+
+    [TextArea(2, 5)]
+    [SerializeField] private string[] playerIntroductionLines =
+    {
+        "Where do I live again?",
+        "Ugh... I can't seem to remember.",
+        "I guess I'll recognise my house when I see it."
+    };
+
     [Header("General Hints")]
     [TextArea(2, 4)]
     [SerializeField] private string[] generalHints =
@@ -24,6 +45,7 @@ public class BartenderNPC : InteractableObject
     private int nextHintIndex;
     private bool automaticDialogueStarted;
     private Coroutine tutorialRoutine;
+    private bool introductionInProgress;
 
     private IEnumerator Start()
     {
@@ -34,7 +56,9 @@ public class BartenderNPC : InteractableObject
     protected override void Interact()
     {
         if (dialogueUI == null ||
-            BartenderDialogueUI.IsDialogueActive)
+            BartenderDialogueUI.IsDialogueActive ||
+            introductionInProgress ||
+            tutorialRoutine != null)
             return;
 
         if (generalHints == null || generalHints.Length == 0)
@@ -46,6 +70,13 @@ public class BartenderNPC : InteractableObject
             (nextHintIndex + 1) % generalHints.Length;
 
         dialogueUI.ShowDialogue(new string[] { hint });
+
+        Debug.Log(
+            $"[BARTENDER DEBUG] " +
+            $"DialogueActive={BartenderDialogueUI.IsDialogueActive}, " +
+            $"IntroActive={introductionInProgress}, " +
+            $"TutorialActive={tutorialRoutine != null}"
+        );
     }
 
     private void TryStartMilestoneDialogue()
@@ -59,8 +90,22 @@ public class BartenderNPC : InteractableObject
 
         int failures = manager.TotalFailedRuns;
 
-        if (failures >= 1 &&
-            !manager.FirstUpgradeTutorialCompleted)
+        if (manager.Data == null)
+            return;
+
+        // First-time story introduction.
+        if (manager.TotalRunsStarted == 0 &&
+            !manager.Data.IntroductionCompleted)
+        {
+            introductionInProgress = true;
+
+            StartMilestone(
+                introductionLines,
+                StartPlayerIntroduction
+            );
+        }
+        else if (failures >= 1 &&
+                !manager.FirstUpgradeTutorialCompleted)
         {
             StartMilestone(
                 new string[]
@@ -73,6 +118,14 @@ public class BartenderNPC : InteractableObject
                 },
                 StartConsciousnessTutorial
             );
+        }
+
+        else if (failures >= 1 &&
+                manager.FirstUpgradeTutorialCompleted &&
+                !manager.Data.CoinUpgradeTutorialCompleted)
+        {
+            automaticDialogueStarted = true;
+            StartCoinUpgradeTutorial();
         }
         else if (failures >= 3 &&
                  !manager.ThirdFailureRewardClaimed)
@@ -117,6 +170,90 @@ public class BartenderNPC : InteractableObject
                 UnlockPubMap
             );
         }
+
+        else if (failures >= 15 &&
+         !manager.Data.HomeLocationRevealed)
+        {
+            StartMilestone(
+                new string[]
+                {
+                    "Back again? You've really been struggling to find your way home.",
+
+                    "Luckily, your neighbour stopped by earlier.",
+
+                    "They were kind enough to mark your house on your map.",
+
+                    "Take a look before you leave. Hopefully you'll make it home this time!"
+                },
+                RevealHomeLocation
+            );
+        }
+    }
+
+    private void RevealHomeLocation()
+    {
+        RunManager manager = RunManager.Instance;
+
+        if (manager == null || manager.Data == null)
+            return;
+
+        manager.Data.RevealHomeLocation();
+
+        if (pubMapUI != null)
+            pubMapUI.RefreshUnlock();
+
+        Debug.Log("Home location revealed!");
+    }
+
+    private void StartPlayerIntroduction()
+    {
+        PlayerController player =
+            FindFirstObjectByType<PlayerController>();
+
+        if (playerSpeechBubble == null && player != null)
+        {
+            playerSpeechBubble =
+                player.GetComponentInChildren<PlayerSpeechBubble>(
+                    true
+                );
+        }
+
+        if (playerSpeechBubble == null)
+        {
+            Debug.LogWarning(
+                "Bartender: PlayerSpeechBubble not found."
+            );
+
+            introductionInProgress = false;
+            automaticDialogueStarted = false;
+            return;
+        }
+
+        if (player != null)
+            player.SetMovementLocked(true);
+
+        playerSpeechBubble.ShowDialoguePages(
+            playerIntroductionLines,
+            FinishIntroduction
+        );
+    }
+
+    private void FinishIntroduction()
+    {
+        RunManager manager = RunManager.Instance;
+
+        if (manager != null && manager.Data != null)
+            manager.Data.CompleteIntroduction();
+
+        introductionInProgress = false;
+
+        PlayerController player =
+            FindFirstObjectByType<PlayerController>();
+
+        if (player != null)
+            player.SetMovementLocked(false);
+
+        Debug.Log("First-time introduction completed!");
     }
 
     private void StartMilestone(
@@ -174,10 +311,58 @@ public class BartenderNPC : InteractableObject
 
         manager.CompleteFirstUpgradeTutorial();
 
+        playerStatsUI.Close();
+
+        tutorialRoutine = null;
+
         if (player != null)
             player.SetMovementLocked(false);
 
-        tutorialRoutine = null;
+        StartCoinUpgradeTutorial();
+    }
+
+    private void StartCoinUpgradeTutorial()
+    {
+        RunManager manager = RunManager.Instance;
+
+        if (manager == null ||
+            manager.Data == null ||
+            dialogueUI == null)
+            return;
+
+        if (manager.Data.CoinUpgradeTutorialCompleted)
+            return;
+
+        dialogueUI.ShowDialogue(
+            new string[]
+            {
+                "Distance isn't the only thing you can spend on upgrades.",
+
+                "Collect coins while you're exploring the city.",
+
+                "You can spend them on extra hearts, sprinting and other useful upgrades.",
+
+                "Just select the Coins tab in your upgrades menu.",
+
+                "You can reopen this menu using the upgrades button whenever you're back at the pub."
+            },
+            FinishCoinUpgradeTutorial
+        );
+    }
+
+    private void FinishCoinUpgradeTutorial()
+    {
+        RunManager manager = RunManager.Instance;
+
+        if (manager == null || manager.Data == null)
+            return;
+
+        manager.Data.CompleteCoinUpgradeTutorial();
+
+        if (playerStatsUI != null)
+            playerStatsUI.OpenCoinUpgrades();
+
+        Debug.Log("Coin upgrade tutorial completed!");
     }
 
     private void OnDestroy()

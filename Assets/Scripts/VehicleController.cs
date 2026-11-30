@@ -32,6 +32,12 @@ public class VehicleController : MonoBehaviour
     [SerializeField] private Vector2 colliderPadding =
         new Vector2(0.05f, 0.05f);
 
+    [Tooltip("Scale of the vehicle body hitbox.")]
+    [Range(0.5f, 1f)]
+    [SerializeField] private float bodyHitboxScale = 0.8f;
+
+    private Vector2 originalBodySize;
+
     [Header("Front Sensor Settings")]
     [SerializeField] private float sensorGap = 0.05f;
     [SerializeField] private float sensorThickness = 0.2f;
@@ -95,7 +101,7 @@ public class VehicleController : MonoBehaviour
         Vector2 spriteSize = currentSprite.bounds.size;
 
         // Automatically resize the vehicle's body collider.
-        bodyCollider.size = new Vector2(
+        originalBodySize = new Vector2(
             Mathf.Max(
                 0.01f,
                 spriteSize.x + colliderPadding.x * 2f
@@ -105,6 +111,8 @@ public class VehicleController : MonoBehaviour
                 spriteSize.y + colliderPadding.y * 2f
             )
         );
+
+        bodyCollider.size = originalBodySize * bodyHitboxScale;
 
         // Align the collider with the sprite.
         bodyCollider.offset = currentSprite.bounds.center;
@@ -127,13 +135,13 @@ public class VehicleController : MonoBehaviour
         {
             sensorCollider.size = new Vector2(
                 sensorThickness,
-                bodyCollider.size.y * sensorWidthMultiplier
+                originalBodySize.y * sensorWidthMultiplier
             );
         }
         else
         {
             sensorCollider.size = new Vector2(
-                bodyCollider.size.x * sensorWidthMultiplier,
+                originalBodySize.x * sensorWidthMultiplier,
                 sensorThickness
             );
         }
@@ -186,7 +194,7 @@ public class VehicleController : MonoBehaviour
         if (sensorCollider == null)
             return;
 
-        Vector2 bodyHalf = bodyCollider.size * 0.5f;
+        Vector2 bodyHalf = originalBodySize * 0.5f;
         Vector2 sensorHalf = sensorCollider.size * 0.5f;
 
         Vector2 position = bodyCollider.offset;

@@ -56,12 +56,14 @@ public abstract class InteractableObject : MonoBehaviour
         }
     }
 
-    public void TryInteract()
+    public bool TryInteract()
     {
-        if (!playerInRange)
-            return;
+        if (!isActiveAndEnabled || !playerInRange)
+            return false;
 
         Interact();
+
+        return true;
     }
 
     protected abstract void Interact();

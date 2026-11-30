@@ -9,6 +9,9 @@ public class PubMapUI : MonoBehaviour
     [SerializeField] private GameObject mapPanel;
     [SerializeField] private Button closeButton;
 
+    [Header("Home Location")]
+    [SerializeField] private GameObject homeLocationCircle;
+
     private void Awake()
     {
         if (openButton != null)
@@ -22,6 +25,9 @@ public class PubMapUI : MonoBehaviour
 
         if (mapButton != null)
             mapButton.SetActive(false);
+
+        if (homeLocationCircle != null)
+            homeLocationCircle.SetActive(false);
     }
 
     private void Start()
@@ -31,16 +37,29 @@ public class PubMapUI : MonoBehaviour
 
     public void RefreshUnlock()
     {
+        RunManager manager = RunManager.Instance;
+
         bool unlocked =
-            RunManager.Instance != null &&
-            RunManager.Instance.PubMapUnlocked;
+            manager != null &&
+            manager.PubMapUnlocked;
+
+        bool homeRevealed =
+            manager != null &&
+            manager.Data != null &&
+            manager.Data.HomeLocationRevealed;
 
         if (mapButton != null)
-        {
             mapButton.SetActive(unlocked);
-        }
 
-        Debug.Log($"Pub map unlocked: {unlocked}");
+        if (homeLocationCircle != null)
+            homeLocationCircle.SetActive(
+                unlocked && homeRevealed
+            );
+
+        Debug.Log(
+            $"Pub map unlocked: {unlocked}, " +
+            $"Home revealed: {homeRevealed}"
+        );
     }
 
     public void OpenMap()
@@ -48,6 +67,8 @@ public class PubMapUI : MonoBehaviour
         if (RunManager.Instance == null ||
             !RunManager.Instance.PubMapUnlocked)
             return;
+
+        RefreshUnlock();
 
         if (mapPanel != null)
             mapPanel.SetActive(true);

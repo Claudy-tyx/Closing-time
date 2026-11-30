@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 public class InteractionManager : MonoBehaviour
 {
@@ -13,14 +14,50 @@ public class InteractionManager : MonoBehaviour
 
     private void Update()
     {
-        if (mainCamera == null || Mouse.current == null)
+        if (Mouse.current == null)
             return;
 
         if (!Mouse.current.leftButton.wasPressedThisFrame)
             return;
 
-        if (BartenderDialogueUI.IsDialogueActive)
+        if (mainCamera == null)
+            mainCamera = Camera.main;
+
+        Debug.Log(
+            $"[INTERACTION DEBUG] " +
+            $"Camera={mainCamera?.name}, " +
+            $"BartenderDialogueActive=" +
+            $"{BartenderDialogueUI.IsDialogueActive}"
+        );
+
+        if (mainCamera == null)
+        {
+            Debug.LogWarning(
+                "[INTERACTION DEBUG] No camera found."
+            );
+
             return;
+        }
+
+        if (BartenderDialogueUI.IsDialogueActive)
+        {
+            Debug.LogWarning(
+                "[INTERACTION DEBUG] Blocked by bartender dialogue."
+            );
+
+            return;
+        }
+
+        if (UnityEngine.EventSystems.EventSystem.current != null &&
+            UnityEngine.EventSystems.EventSystem.current
+                .IsPointerOverGameObject())
+        {
+            Debug.LogWarning(
+                "[INTERACTION DEBUG] Blocked by UI."
+            );
+
+            return;
+        }
 
         Vector2 mousePosition =
             Mouse.current.position.ReadValue();
@@ -31,16 +68,41 @@ public class InteractionManager : MonoBehaviour
         Collider2D[] hits =
             Physics2D.OverlapPointAll(worldPosition);
 
+        Debug.Log(
+            $"[INTERACTION DEBUG] Colliders found: {hits.Length}"
+        );
+
         foreach (Collider2D hit in hits)
         {
+            Debug.Log(
+                $"[INTERACTION DEBUG] Hit: {hit.gameObject.name}"
+            );
+
             InteractableObject interactable =
                 hit.GetComponentInParent<InteractableObject>();
 
             if (interactable == null)
                 continue;
 
-            interactable.TryInteract();
-            break;
+            Debug.Log(
+                $"[INTERACTION DEBUG] Found interactable: " +
+                $"{interactable.gameObject.name}"
+            );
+
+            if (interactable.TryInteract())
+            {
+                Debug.Log(
+                    "[INTERACTION DEBUG] Interaction accepted."
+                );
+
+                break;
+            }
+            else
+            {
+                Debug.Log(
+                    "[INTERACTION DEBUG] Interaction rejected."
+                );
+            }
         }
     }
 }
