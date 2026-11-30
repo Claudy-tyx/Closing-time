@@ -113,6 +113,10 @@ public class RunData : ScriptableObject
     [Header("Consumed Items This Run")]
     [SerializeField] private List<string> consumedItemIds =
         new List<string>();
+
+    [Header("Searched Trash Cans This Run")]
+    [SerializeField] private List<string> searchedTrashCanIds =
+        new List<string>();
         
         
 
@@ -745,6 +749,7 @@ public class RunData : ScriptableObject
         coinsCollected = 0;
         drinksPurchased = 0;
         ClearConsumedItems();
+        ClearSearchedTrashCans();
 
         if (collectedTrash == null)
             collectedTrash = new List<CollectedTrashItem>();
@@ -835,5 +840,36 @@ public class RunData : ScriptableObject
             consumedItemIds = new List<string>();
         else
             consumedItemIds.Clear();
+    }
+
+    // Trash cans searched this run, so they stay empty when the
+    // city reloads (e.g. after leaving a building).
+    public bool HasSearchedTrashCan(string canId)
+    {
+        if (string.IsNullOrWhiteSpace(canId))
+            return false;
+
+        return searchedTrashCanIds != null &&
+            searchedTrashCanIds.Contains(canId);
+    }
+
+    public void MarkTrashCanSearched(string canId)
+    {
+        if (string.IsNullOrWhiteSpace(canId))
+            return;
+
+        if (searchedTrashCanIds == null)
+            searchedTrashCanIds = new List<string>();
+
+        if (!searchedTrashCanIds.Contains(canId))
+            searchedTrashCanIds.Add(canId);
+    }
+
+    public void ClearSearchedTrashCans()
+    {
+        if (searchedTrashCanIds == null)
+            searchedTrashCanIds = new List<string>();
+        else
+            searchedTrashCanIds.Clear();
     }
 }

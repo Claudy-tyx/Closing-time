@@ -37,6 +37,7 @@ public class TrashCanInteractable : InteractableObject
     [SerializeField] private AudioMixerGroup sfxMixerGroup;
 
     private bool searched;
+    private string canId;
     private PlayerSpeechBubble speechBubble;
 
     private void Start()
@@ -49,6 +50,27 @@ public class TrashCanInteractable : InteractableObject
 
         speechBubble =
             FindFirstObjectByType<PlayerSpeechBubble>();
+
+        // Stay empty if this can was already searched this run,
+        // even though the city scene has been reloaded since.
+        canId = BuildCanId();
+
+        if (runData != null && runData.HasSearchedTrashCan(canId))
+        {
+            searched = true;
+            UpdateSearchedVisuals();
+        }
+    }
+
+    // Identifies this can by its scene and position, so the ID is the
+    // same every time the scene loads without any setup per can.
+    private string BuildCanId()
+    {
+        Vector3 position = transform.position;
+
+        return $"{gameObject.scene.name}:" +
+            $"{Mathf.RoundToInt(position.x * 100f)}," +
+            $"{Mathf.RoundToInt(position.y * 100f)}";
     }
 
     protected override void Interact()
@@ -66,6 +88,7 @@ public class TrashCanInteractable : InteractableObject
         }
 
         searched = true;
+        runData.MarkTrashCanSearched(canId);
         UpdateSearchedVisuals();
 
         if (rummageClip != null)

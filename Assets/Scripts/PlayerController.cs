@@ -191,8 +191,14 @@ public class PlayerController : MonoBehaviour
 
         previousPosition = currentPosition;
 
+        // Walking inside buildings doesn't earn distance.
+        bool insideBuilding =
+            SceneTransitionManager.Instance != null &&
+            SceneTransitionManager.Instance.IsInsideInterior;
+
         if (runData != null &&
             runActive &&
+            !insideBuilding &&
             movement.sqrMagnitude > 0f &&
             movedUnits > 0f &&
             movedUnits <= maxMovementPerPhysicsStep)

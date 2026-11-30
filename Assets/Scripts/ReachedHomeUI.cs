@@ -44,6 +44,10 @@ public class ReachedHomeUI : MonoBehaviour
 
         if (manager != null)
         {
+            // Reaching home ends the run: the trash bag is cashed in
+            // and the next trip out of the Pub starts a fresh run.
+            // Done before the stats below so the payout is counted.
+            manager.EndRun();
             manager.FinishPlaythrough();
 
             float seconds = manager.TotalPlaythroughTime;

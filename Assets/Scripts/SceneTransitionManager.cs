@@ -20,6 +20,10 @@ public class SceneTransitionManager : MonoBehaviour
 
     public bool IsTransitioning => transitioning;
 
+    // True while the player is inside a building they entered
+    // through a city door.
+    public bool IsInsideInterior => insideInterior;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
