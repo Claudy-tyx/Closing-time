@@ -202,7 +202,16 @@ public class PlayerController : MonoBehaviour
             );
         }
 
-        // Puddle slipping overrides player movement.
+        // Calculate walking speed using Speed upgrade.
+        int speedLevel = runData != null
+            ? runData.GetDistanceLevel(DistanceUpgrade.Speed)
+            : 0;
+
+        float walkingSpeed =
+            moveSpeed + speedLevel * speedBonusPerLevel;
+
+        // Puddle slipping overrides player movement. The player's
+        // steering fades back in towards the end of the slide.
         if (runActive &&
             playerSlip != null &&
             playerSlip.IsSlipping)
@@ -210,7 +219,9 @@ public class PlayerController : MonoBehaviour
             IsSprinting = false;
             RegenerateStamina(runActive);
 
-            rb.linearVelocity = playerSlip.SlipVelocity;
+            rb.linearVelocity =
+                playerSlip.SlipVelocity +
+                movement * walkingSpeed * playerSlip.ControlBlend;
             return;
         }
 
@@ -226,13 +237,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // Calculate walking speed using Speed upgrade.
-        int speedLevel = runData != null
-            ? runData.GetDistanceLevel(DistanceUpgrade.Speed)
-            : 0;
-
-        float currentSpeed =
-            moveSpeed + speedLevel * speedBonusPerLevel;
+        float currentSpeed = walkingSpeed;
 
         // Sprint only works during active runs,
         // after purchasing the Sprint unlock.
