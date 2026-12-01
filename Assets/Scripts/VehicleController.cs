@@ -38,6 +38,14 @@ public class VehicleController : MonoBehaviour
 
     private Vector2 originalBodySize;
 
+    [Header("Blocking While Stopped")]
+    [Tooltip("While the car is stopped (red light or queue) it becomes solid, so the player can't walk through it. Moving cars stay non-solid and hurt on contact instead.")]
+    [SerializeField] private bool solidWhenStopped = true;
+
+    private BoxCollider2D stoppedBlocker;
+    private RigidbodyConstraints2D movingConstraints;
+    private bool blocking;
+
     [Header("Front Sensor Settings")]
     [SerializeField] private float sensorGap = 0.05f;
     [SerializeField] private float sensorThickness = 0.2f;
@@ -69,6 +77,48 @@ public class VehicleController : MonoBehaviour
 
         if (bodyCollider == null)
             bodyCollider = GetComponent<BoxCollider2D>();
+
+        if (rb != null)
+            movingConstraints = rb.constraints;
+
+        if (solidWhenStopped)
+            CreateStoppedBlocker();
+    }
+
+    // A solid copy of the body hitbox on a child object. It belongs to
+    // this car's Rigidbody2D and is only switched on while the car is
+    // stopped. (The body and front sensor are triggers, which detect
+    // overlaps but never block anything.)
+    private void CreateStoppedBlocker()
+    {
+        GameObject blockerObject = new GameObject("StoppedBlocker");
+        blockerObject.layer = gameObject.layer;
+        blockerObject.transform.SetParent(transform, false);
+
+        stoppedBlocker = blockerObject.AddComponent<BoxCollider2D>();
+        stoppedBlocker.isTrigger = false;
+        stoppedBlocker.enabled = false;
+    }
+
+    private void SetBlocking(bool shouldBlock)
+    {
+        if (stoppedBlocker == null || rb == null || shouldBlock == blocking)
+            return;
+
+        blocking = shouldBlock;
+
+        if (shouldBlock && bodyCollider != null)
+        {
+            stoppedBlocker.size = bodyCollider.size;
+            stoppedBlocker.offset = bodyCollider.offset;
+        }
+
+        stoppedBlocker.enabled = shouldBlock;
+
+        // Hold a stopped car in place so the player can't push it.
+        rb.constraints = shouldBlock
+            ? RigidbodyConstraints2D.FreezeAll
+            : movingConstraints;
     }
 
     private void FixedUpdate()
@@ -78,6 +128,8 @@ public class VehicleController : MonoBehaviour
             frontSensor.HasQueuedVehicleAhead;
 
         IsWaitingInQueue = stoppedAtCrossing || queuedCarAhead;
+
+        SetBlocking(IsWaitingInQueue);
 
         if (IsWaitingInQueue)
         {

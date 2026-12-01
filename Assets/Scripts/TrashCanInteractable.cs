@@ -36,7 +36,12 @@ public class TrashCanInteractable : InteractableObject
     [SerializeField, Range(0f, 1f)] private float rummageVolume = 0.8f;
     [SerializeField] private AudioMixerGroup sfxMixerGroup;
 
+    [Header("Messages")]
+    [Tooltip("How long the 'Found ...' message stays above the player, in seconds.")]
+    [SerializeField] private float foundMessageDuration = 3.5f;
+
     private bool searched;
+    private float searchedTime = float.NegativeInfinity;
     private string canId;
     private PlayerSpeechBubble speechBubble;
 
@@ -77,7 +82,12 @@ public class TrashCanInteractable : InteractableObject
     {
         if (searched)
         {
-            ShowNotification("It's empty...");
+            // Ignore quick extra clicks (e.g. a double-click) so they
+            // don't replace the result message while it's still showing.
+            if (Time.time - searchedTime < foundMessageDuration)
+                return;
+
+            ShowNotification("Already searched");
             return;
         }
 
@@ -88,6 +98,7 @@ public class TrashCanInteractable : InteractableObject
         }
 
         searched = true;
+        searchedTime = Time.time;
         runData.MarkTrashCanSearched(canId);
         UpdateSearchedVisuals();
 
@@ -156,14 +167,22 @@ public class TrashCanInteractable : InteractableObject
             item.coinValue
         );
 
-        string message = $"Found {item.itemName}!";
+        // Finds are only paid out when the run ends, so say so.
+        string message =
+            $"Found {item.itemName}!\n" +
+            $"+{item.coinValue} coins at run end";
 
         if (speechBubble == null)
             speechBubble =
                 FindFirstObjectByType<PlayerSpeechBubble>();
 
         if (speechBubble != null)
-            speechBubble.ShowNotification(message, item.itemSprite);
+            speechBubble.ShowNotification(
+                message,
+                item.itemSprite,
+                foundMessageDuration,
+                true
+            );
         else
             Debug.Log(message);
     }
