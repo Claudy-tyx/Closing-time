@@ -66,9 +66,8 @@ public class DoorInteractable : MonoBehaviour
             ? returnPoint.position
             : transform.position;
 
-        hasTriggered = true;
-
-        manager.EnterInterior(
+        // Only count the door as used once the scene change has started.
+        hasTriggered = manager.EnterInterior(
             interiorSceneName,
             position
         );

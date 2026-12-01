@@ -13,7 +13,19 @@ public class ExitDoorInteractable : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (!other.CompareTag("Player") || hasTriggered)
+        TryExit(other);
+    }
+
+    // Also checked while the player stands on the exit, so stepping
+    // onto it during a fade still works once the fade has finished.
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        TryExit(other);
+    }
+
+    private void TryExit(Collider2D other)
+    {
+        if (hasTriggered || !other.CompareTag("Player"))
             return;
 
         SceneTransitionManager manager =
@@ -22,7 +34,7 @@ public class ExitDoorInteractable : MonoBehaviour
         if (manager == null || manager.IsTransitioning)
             return;
 
-        hasTriggered = true;
-        manager.ExitInterior();
+        // Only count the exit as used once the scene change has started.
+        hasTriggered = manager.ExitInterior();
     }
 }

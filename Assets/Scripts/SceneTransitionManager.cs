@@ -11,7 +11,12 @@ public class SceneTransitionManager : MonoBehaviour
     [SerializeField] private CanvasGroup fadeCanvasGroup;
     [SerializeField] private float fadeDuration = 0.4f;
 
+    [Header("Fallback")]
+    [Tooltip("City to load when leaving a building the player didn't enter from the city, e.g. after pressing Play inside an interior scene in the editor.")]
+    [SerializeField] private string fallbackCitySceneName = "NewCity";
+
     private string citySceneName;
+    private bool returnToCityStart;
     private Vector3 cityReturnPosition;
 
     private bool insideInterior;
@@ -43,15 +48,18 @@ public class SceneTransitionManager : MonoBehaviour
         }
     }
 
-    public void EnterInterior(string sceneName, Vector3 returnPosition)
+    // Each transition method returns true only if the scene change
+    // actually started, so doors don't mark themselves as used when
+    // the request is refused.
+    public bool EnterInterior(string sceneName, Vector3 returnPosition)
     {
         if (transitioning || insideInterior)
-            return;
+            return false;
 
         if (string.IsNullOrWhiteSpace(sceneName))
         {
             Debug.LogError("Interior scene name is missing!");
-            return;
+            return false;
         }
 
         citySceneName = SceneManager.GetActiveScene().name;
@@ -59,38 +67,49 @@ public class SceneTransitionManager : MonoBehaviour
 
         RunConsciousnessTimer.Pause(this);
         StartCoroutine(TransitionTo(sceneName, true));
+        return true;
     }
 
-    public void ExitInterior()
+    public bool ExitInterior()
     {
-        if (transitioning || !insideInterior)
-            return;
+        if (transitioning)
+            return false;
 
-        if (string.IsNullOrWhiteSpace(citySceneName))
+        if (!insideInterior || string.IsNullOrWhiteSpace(citySceneName))
         {
-            Debug.LogError("City return scene is missing!");
-            return;
+            // The player didn't come in through a city door (e.g. Play
+            // was pressed inside this building in the editor), so there
+            // is no door to return to: go to the city's starting point.
+            if (string.IsNullOrWhiteSpace(fallbackCitySceneName))
+            {
+                Debug.LogError("City return scene is missing!");
+                return false;
+            }
+
+            citySceneName = fallbackCitySceneName;
+            returnToCityStart = true;
         }
 
         RunConsciousnessTimer.Pause(this);
         StartCoroutine(TransitionTo(citySceneName, false));
+        return true;
     }
 
-    public void StartRunFromPub(string destinationCityScene)
+    public bool StartRunFromPub(string destinationCityScene)
     {
         if (transitioning)
-            return;
+            return false;
 
         if (RunManager.Instance == null)
         {
             Debug.LogError("RunManager missing!");
-            return;
+            return false;
         }
 
         if (string.IsNullOrWhiteSpace(destinationCityScene))
         {
             Debug.LogError("City scene name missing!");
-            return;
+            return false;
         }
 
         startingNewRun = true;
@@ -101,11 +120,13 @@ public class SceneTransitionManager : MonoBehaviour
 
         RunConsciousnessTimer.Pause(this);
         StartCoroutine(PubToCityTransition(destinationCityScene));
+        return true;
     }
 
     private IEnumerator PubToCityTransition(string destinationCityScene)
     {
         transitioning = true;
+        SetPlayerMovementLocked(true);
 
         // Fade the pub to black.
         yield return Fade(1f);
@@ -115,6 +136,9 @@ public class SceneTransitionManager : MonoBehaviour
 
         // Position the player at the city starting point.
         PlacePlayerAtCityStart();
+
+        // The city has its own player: keep it still while fading in.
+        SetPlayerMovementLocked(true);
 
         startingNewRun = false;
         insideInterior = false;
@@ -126,6 +150,7 @@ public class SceneTransitionManager : MonoBehaviour
         yield return Fade(0f);
 
         transitioning = false;
+        SetPlayerMovementLocked(false);
 
         // Resume consciousness only after the transition finishes.
         RunConsciousnessTimer.Resume(this);
@@ -134,6 +159,7 @@ public class SceneTransitionManager : MonoBehaviour
     private IEnumerator TransitionTo(string sceneName, bool entering)
     {
         transitioning = true;
+        SetPlayerMovementLocked(true);
 
         yield return Fade(1f);
 
@@ -155,7 +181,7 @@ public class SceneTransitionManager : MonoBehaviour
             }
             else
             {
-                if (startingNewRun)
+                if (startingNewRun || returnToCityStart)
                 {
                     CityStartPoint spawn =
                         FindFirstObjectByType<CityStartPoint>();
@@ -164,6 +190,7 @@ public class SceneTransitionManager : MonoBehaviour
                         PlacePlayer(player, spawn.transform.position);
 
                     startingNewRun = false;
+                    returnToCityStart = false;
                 }
                 else
                 {
@@ -178,11 +205,32 @@ public class SceneTransitionManager : MonoBehaviour
 
         insideInterior = entering;
 
+        // The new scene has its own player: keep it still while fading
+        // in, so it can't drift onto an exit or out of a doorway.
+        SetPlayerMovementLocked(true);
+
         yield return null;
         yield return Fade(0f);
 
         transitioning = false;
+        SetPlayerMovementLocked(false);
         RunConsciousnessTimer.Resume(this);
+    }
+
+    // Stops the player walking while the screen fades and the scene
+    // changes.
+    private static void SetPlayerMovementLocked(bool locked)
+    {
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+
+        if (player == null)
+            return;
+
+        PlayerController controller =
+            player.GetComponent<PlayerController>();
+
+        if (controller != null)
+            controller.SetMovementLocked(locked);
     }
 
     private IEnumerator LoadScene(string sceneName)
