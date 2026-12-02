@@ -200,7 +200,7 @@ public class BartenderNPC : InteractableObject
         manager.Data.RevealHomeLocation();
 
         if (pubMapUI != null)
-            pubMapUI.RefreshUnlock();
+            pubMapUI.OpenMap(); // adding update to force open map now
 
         Debug.Log("Home location revealed!");
     }
