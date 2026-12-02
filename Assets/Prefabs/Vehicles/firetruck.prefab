@@ -274,7 +274,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 407ee7a6acd1d45e69b3780606540995, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VehicleController
-  moveSpeed: 7
+  moveSpeed: 4
   rb: {fileID: 1361070541242329716}
   spriteRenderer: {fileID: 4099239621308941573}
   frontSensor: {fileID: 844136427488610901}
@@ -285,6 +285,7 @@ MonoBehaviour:
   spriteUp: {fileID: 3182756181700030078, guid: 5a068bb3c4e5445c1b4f160e3f5a7b0e, type: 3}
   spriteDown: {fileID: -5477387201568594190, guid: 5a068bb3c4e5445c1b4f160e3f5a7b0e, type: 3}
   colliderPadding: {x: 0.05, y: 0.05}
+  bodyHitboxScale: 0.8
   sensorGap: 0.05
   sensorThickness: 0.2
   sensorWidthMultiplier: 0.85

@@ -1,4 +1,4 @@
-
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -16,6 +16,7 @@ public class PlayerSpeechTrigger : MonoBehaviour
     [Header("Trigger Settings")]
     [SerializeField] private bool oncePerRun = true;
     [SerializeField] private bool requireActiveRun = true;
+    [SerializeField] private bool constantWhileInside = false;
 
     [Header("Speech Bubble")]
     [SerializeField] private PlayerSpeechBubble speechBubble;
@@ -30,6 +31,9 @@ public class PlayerSpeechTrigger : MonoBehaviour
     private AudioSource audioSource;
     private bool hasTriggered;
 
+    private readonly HashSet<Collider2D> playerColliders =
+        new HashSet<Collider2D>();
+
     private void Awake()
     {
         BoxCollider2D trigger =
@@ -40,7 +44,8 @@ public class PlayerSpeechTrigger : MonoBehaviour
         audioSource = GetComponent<AudioSource>();
 
         if (audioSource == null)
-            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource =
+                gameObject.AddComponent<AudioSource>();
 
         audioSource.playOnAwake = false;
         audioSource.loop = false;
@@ -56,22 +61,33 @@ public class PlayerSpeechTrigger : MonoBehaviour
     private void OnDisable()
     {
         RunManager.OnNewRunStarted -= ResetForNewRun;
+
+        if (speechBubble != null)
+            speechBubble.HideConstantNotification(this);
+
+        playerColliders.Clear();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        PlayerController player =
+            other.GetComponentInParent<PlayerController>();
+
+        if (player == null)
+            return;
+
+        if (!playerColliders.Add(other))
+            return;
+
+        if (playerColliders.Count > 1)
+            return;
+
         if (oncePerRun && hasTriggered)
             return;
 
         if (requireActiveRun &&
             (RunManager.Instance == null ||
              !RunManager.Instance.IsRunActive))
-            return;
-
-        PlayerController player =
-            other.GetComponentInParent<PlayerController>();
-
-        if (player == null)
             return;
 
         if (speechBubble == null)
@@ -88,6 +104,7 @@ public class PlayerSpeechTrigger : MonoBehaviour
                 $"Speech trigger {gameObject.name}: " +
                 "PlayerSpeechBubble not found."
             );
+
             return;
         }
 
@@ -96,16 +113,23 @@ public class PlayerSpeechTrigger : MonoBehaviour
 
         hasTriggered = true;
 
-        // Display the player's small speech bubble.
-        // Disable its default pop sound to avoid duplicates.
-        speechBubble.ShowNotification(
-            message,
-            null,
-            displayDuration,
-            false
-        );
+        if (constantWhileInside)
+        {
+            speechBubble.ShowConstantNotification(
+                message,
+                this
+            );
+        }
+        else
+        {
+            speechBubble.ShowNotification(
+                message,
+                null,
+                displayDuration,
+                false
+            );
+        }
 
-        // Play this trigger's custom pop SFX.
         if (popClip != null && audioSource != null)
         {
             audioSource.outputAudioMixerGroup = mixerGroup;
@@ -113,8 +137,25 @@ public class PlayerSpeechTrigger : MonoBehaviour
         }
     }
 
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        if (!playerColliders.Remove(other))
+            return;
+
+        if (playerColliders.Count > 0)
+            return;
+
+        if (constantWhileInside && speechBubble != null)
+        {
+            speechBubble.HideConstantNotification(this);
+        }
+    }
+
     private void ResetForNewRun()
     {
         hasTriggered = false;
+
+        if (speechBubble != null)
+            speechBubble.HideConstantNotification(this);
     }
 }
