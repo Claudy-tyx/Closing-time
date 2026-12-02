@@ -15,6 +15,6 @@ MonoBehaviour:
   itemName: Chocolate Milk
   itemIcon: {fileID: 21300000, guid: 2670c21666e9d4937b03c292a8e22729, type: 3}
   description: A bottle of chocolatey happiness! Sweet, creamy, and guaranteed to make your inner child smile.
-  heartsRestored: 0
-  consciousnessRestored: 13
+  heartsRestored: 1
+  consciousnessRestored: 6
   staminaRestored: 0
