@@ -4,16 +4,64 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerSlip : MonoBehaviour
 {
+    [Header("Slip Feel")]
+    [Tooltip("Slide start speed as a multiple of the player's speed when they step in the puddle.")]
+    [SerializeField] private float slipSpeedMultiplier = 2.2f;
+
+    [Tooltip("Fastest a slide can start, in units per second.")]
+    [SerializeField] private float maxSlipSpeed = 3f;
+
+    [Tooltip("How long the slide lasts, in seconds.")]
+    [SerializeField] private float slipDuration = 0.8f;
+
+    [Tooltip("How the slide slows down: 1 = steady slow-down, 2 = slows sharply at first. Higher values cover less ground.")]
+    [Min(0.1f)]
+    [SerializeField] private float slideEase = 1f;
+
+    [Tooltip("Largest random turn away from the player's heading, in degrees.")]
+    [SerializeField] private float maxSlipAngle = 25f;
+
+    [Tooltip("Final share of the slide during which the player's steering fades back in.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float controlReturnPortion = 0.4f;
+
     private Rigidbody2D rb;
     private RunData runData;
+    private PlayerSFX playerSFX;
 
-    private float slipTimer;
-    private float slipSpeed;
+    private bool isSlipping;
+    private float slipElapsed;
+    private float slipStartSpeed;
     private Vector2 slipDirection;
 
-    public bool IsSlipping => slipTimer > 0f;
-    public Vector2 SlipVelocity => slipDirection * slipSpeed;
-    private PlayerSFX playerSFX;
+    public bool IsSlipping => isSlipping;
+
+    // 0 when the slide starts, 1 when it ends.
+    private float SlipProgress =>
+        slipDuration > 0f
+            ? Mathf.Clamp01(slipElapsed / slipDuration)
+            : 1f;
+
+    // The slide's velocity right now: fast at first, easing out to a stop.
+    public Vector2 SlipVelocity
+    {
+        get
+        {
+            if (!isSlipping)
+                return Vector2.zero;
+
+            float remaining = 1f - SlipProgress;
+            return slipDirection *
+                (slipStartSpeed * Mathf.Pow(remaining, slideEase));
+        }
+    }
+
+    // How much of the player's own steering is back: 0 for most of the
+    // slide, rising to 1 over the final controlReturnPortion of it.
+    public float ControlBlend =>
+        isSlipping
+            ? Mathf.InverseLerp(1f - controlReturnPortion, 1f, SlipProgress)
+            : 1f;
 
     private void Awake()
     {
@@ -21,33 +69,29 @@ public class PlayerSlip : MonoBehaviour
         playerSFX = GetComponent<PlayerSFX>();
     }
 
-    private void Update()
+    private void FixedUpdate()
     {
-        if (slipTimer > 0f)
-            slipTimer = Mathf.Max(
-                0f,
-                slipTimer - Time.deltaTime
-            );
+        if (!isSlipping)
+            return;
+
+        slipElapsed += Time.fixedDeltaTime;
+
+        if (slipElapsed >= slipDuration)
+            isSlipping = false;
     }
 
-    
-    public void TrySlip(float duration, float speed)
+    public void TrySlip()
     {
-        if (IsSlipping)
-        {
-            Debug.Log("[SLIP] Already slipping.");
+        if (isSlipping || slipDuration <= 0f)
             return;
-        }
 
-        if (RunManager.Instance == null ||
-            !RunManager.Instance.IsRunActive)
-        {
-            Debug.Log("[SLIP] Run is not active.");
+        RunManager manager = RunManager.Instance;
+
+        if (manager == null || !manager.IsRunActive)
             return;
-        }
 
         if (runData == null)
-            runData = RunManager.Instance.Data;
+            runData = manager.Data;
 
         if (runData == null)
         {
@@ -56,49 +100,36 @@ public class PlayerSlip : MonoBehaviour
         }
 
         if (runData.NonSlipShoesUnlocked)
-        {
-            Debug.Log("[SLIP] Non-Slip Shoes prevent slipping.");
             return;
-        }
 
         Vector2 velocity = rb.linearVelocity;
 
         if (velocity.sqrMagnitude < 0.01f)
-        {
-            Debug.Log("[SLIP] Player velocity is too low.");
             return;
-        }
 
-        // Random slip direction within the backward-facing 180° arc.
-        // 90° to 270° relative to the player's entry movement.
-        float randomAngle = Random.Range(-90f, 90f);
+        // Slide roughly the way the player was heading, turned by a
+        // random angle of up to maxSlipAngle either side.
+        float angle = Random.Range(-maxSlipAngle, maxSlipAngle);
 
-        Vector2 entryDirection = velocity.normalized;
+        slipDirection = (Vector2)(
+            Quaternion.Euler(0f, 0f, angle) * (Vector3)velocity.normalized
+        );
 
-        float radians = randomAngle * Mathf.Deg2Rad;
+        slipStartSpeed = Mathf.Min(
+            velocity.magnitude * slipSpeedMultiplier,
+            maxSlipSpeed
+        );
 
-        slipDirection = new Vector2(
-            entryDirection.x * Mathf.Cos(radians) -
-            entryDirection.y * Mathf.Sin(radians),
+        slipElapsed = 0f;
+        isSlipping = true;
 
-            entryDirection.x * Mathf.Sin(radians) +
-            entryDirection.y * Mathf.Cos(radians)
-        ).normalized;
-
-        slipSpeed = speed;
-        slipTimer = duration;
         if (playerSFX != null)
             playerSFX.PlaySlip();
-
-        Debug.Log(
-            $"[SLIP] Started! Direction: {slipDirection}, " +
-            $"Speed: {slipSpeed}, Duration: {slipTimer}"
-        );
     }
-
 
     public void ClearSlip()
     {
-        slipTimer = 0f;
+        isSlipping = false;
+        slipElapsed = 0f;
     }
 }

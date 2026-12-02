@@ -33,10 +33,19 @@ public class PlayerController : MonoBehaviour
     [Header("Wall Bump SFX")]
     [SerializeField] private LayerMask wallLayers;
     [SerializeField] private float wallBumpCooldown = 0.5f;
-    [SerializeField] private float wallBumpDirectionThreshold = 0.5f;
+
+    [Tooltip("Slowest the player can walk into a wall and still make a bump sound.")]
+    [SerializeField] private float minWallBumpSpeed = 0.5f;
 
     private PlayerSFX playerSFX;
     private float nextWallBumpTime;
+
+    // The velocity the player was last moved with, before any collision
+    // slowed them down. Used to tell real impacts from simply touching
+    // something (walls here, NPCs in NPCBumpReaction).
+    private Vector2 lastMoveVelocity;
+
+    public Vector2 MoveVelocity => lastMoveVelocity;
 
     private Vector2 movement;
     private Vector2 previousPosition;
@@ -120,7 +129,9 @@ public class PlayerController : MonoBehaviour
         sprintHeld = Keyboard.current.leftShiftKey.isPressed;
     }
 
-    private void OnCollisionStay2D(Collision2D collision)
+    // Plays the bump sound when the player walks into a wall, but not
+    // while they stand pressed against it.
+    private void OnCollisionEnter2D(Collision2D collision)
     {
         // Only play during an active run.
         if (!IsRunActive())
@@ -128,10 +139,6 @@ public class PlayerController : MonoBehaviour
 
         // Ignore objects outside the selected wall layers.
         if ((wallLayers.value & (1 << collision.gameObject.layer)) == 0)
-            return;
-
-        // Player must be actively trying to move.
-        if (movement.sqrMagnitude < 0.01f)
             return;
 
         // Ignore collisions while slipping or stunned.
@@ -145,15 +152,18 @@ public class PlayerController : MonoBehaviour
         if (Time.time < nextWallBumpTime)
             return;
 
-        // Check whether the player is pushing into the obstacle.
-        foreach (ContactPoint2D contact in collision.contacts)
+        // Only a real impact counts: the player must have been moving
+        // into the wall at walking pace or faster.
+        for (int i = 0; i < collision.contactCount; i++)
         {
-            float pushAmount = Vector2.Dot(
-                movement,
+            ContactPoint2D contact = collision.GetContact(i);
+
+            float speedIntoWall = Vector2.Dot(
+                lastMoveVelocity,
                 -contact.normal
             );
 
-            if (pushAmount < wallBumpDirectionThreshold)
+            if (speedIntoWall < minWallBumpSpeed)
                 continue;
 
             if (playerSFX != null)
@@ -175,6 +185,7 @@ public class PlayerController : MonoBehaviour
             IsSprinting = false;
 
             rb.linearVelocity = Vector2.zero;
+            lastMoveVelocity = Vector2.zero;
             previousPosition = rb.position;
             return;
         }
@@ -191,8 +202,14 @@ public class PlayerController : MonoBehaviour
 
         previousPosition = currentPosition;
 
+        // Walking inside buildings doesn't earn distance.
+        bool insideBuilding =
+            SceneTransitionManager.Instance != null &&
+            SceneTransitionManager.Instance.IsInsideInterior;
+
         if (runData != null &&
             runActive &&
+            !insideBuilding &&
             movement.sqrMagnitude > 0f &&
             movedUnits > 0f &&
             movedUnits <= maxMovementPerPhysicsStep)
@@ -202,7 +219,16 @@ public class PlayerController : MonoBehaviour
             );
         }
 
-        // Puddle slipping overrides player movement.
+        // Calculate walking speed using Speed upgrade.
+        int speedLevel = runData != null
+            ? runData.GetDistanceLevel(DistanceUpgrade.Speed)
+            : 0;
+
+        float walkingSpeed =
+            moveSpeed + speedLevel * speedBonusPerLevel;
+
+        // Puddle slipping overrides player movement. The player's
+        // steering fades back in towards the end of the slide.
         if (runActive &&
             playerSlip != null &&
             playerSlip.IsSlipping)
@@ -210,7 +236,10 @@ public class PlayerController : MonoBehaviour
             IsSprinting = false;
             RegenerateStamina(runActive);
 
-            rb.linearVelocity = playerSlip.SlipVelocity;
+            rb.linearVelocity =
+                playerSlip.SlipVelocity +
+                movement * walkingSpeed * playerSlip.ControlBlend;
+            lastMoveVelocity = rb.linearVelocity;
             return;
         }
 
@@ -223,16 +252,11 @@ public class PlayerController : MonoBehaviour
             RegenerateStamina(runActive);
 
             rb.linearVelocity = Vector2.zero;
+            lastMoveVelocity = Vector2.zero;
             return;
         }
 
-        // Calculate walking speed using Speed upgrade.
-        int speedLevel = runData != null
-            ? runData.GetDistanceLevel(DistanceUpgrade.Speed)
-            : 0;
-
-        float currentSpeed =
-            moveSpeed + speedLevel * speedBonusPerLevel;
+        float currentSpeed = walkingSpeed;
 
         // Sprint only works during active runs,
         // after purchasing the Sprint unlock.
@@ -290,6 +314,7 @@ public class PlayerController : MonoBehaviour
         }
 
         rb.linearVelocity = finalMovement * currentSpeed;
+        lastMoveVelocity = rb.linearVelocity;
     }
 
     private void RegenerateStamina(bool runActive)

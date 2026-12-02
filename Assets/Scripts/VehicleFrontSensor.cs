@@ -53,6 +53,11 @@ public class VehicleFrontSensor : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        // Cars are detected by their trigger zones only. A stopped car's
+        // solid blocker switches on and off and must not count.
+        if (!other.isTrigger)
+            return;
+
         VehicleController vehicle =
             other.GetComponentInParent<VehicleController>();
 
@@ -64,6 +69,9 @@ public class VehicleFrontSensor : MonoBehaviour
 
     private void OnTriggerExit2D(Collider2D other)
     {
+        if (!other.isTrigger)
+            return;
+
         VehicleController vehicle =
             other.GetComponentInParent<VehicleController>();
 
