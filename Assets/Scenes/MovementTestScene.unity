@@ -1602,15 +1602,39 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
       propertyPath: masterSpeedScale
-      value: 0.87
+      value: 1.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
+      propertyPath: upFallSkidDuration
+      value: 0.51
       objectReference: {fileID: 0}
     - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
       propertyPath: maxTopSpeedDuration
       value: 0.64
       objectReference: {fileID: 0}
     - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
+      propertyPath: preFallLeanMaxAngle
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
+      propertyPath: section2Acceleration
+      value: 3.68
+      objectReference: {fileID: 0}
+    - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
+      propertyPath: upFallSkidMultiplier
+      value: 1.43
+      objectReference: {fileID: 0}
+    - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
       propertyPath: transitionLeanThreshold
-      value: 0.635
+      value: 0.54
+      objectReference: {fileID: 0}
+    - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
+      propertyPath: horizontalFallSkidDuration
+      value: 0.54
+      objectReference: {fileID: 0}
+    - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
+      propertyPath: horizontalFallSkidMultiplier
+      value: 1.59
       objectReference: {fileID: 0}
     - target: {fileID: 3609427047875413650, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
       propertyPath: m_Name

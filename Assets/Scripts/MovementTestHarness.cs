@@ -359,7 +359,7 @@ public class MovementTestHarness : MonoBehaviour
         GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
 
         float width = 480f;
-        float height = 805f;
+        float height = 865f;
         Rect boxRect = new Rect(15f, 15f, width, height);
 
         GUI.Box(boxRect, "=== UNICYCLE 2-PHASE MOVEMENT GYM ===");
@@ -406,6 +406,19 @@ public class MovementTestHarness : MonoBehaviour
             if (GUILayout.Button("1.0x Default")) player.MasterSpeedScale = 1.0f;
             if (GUILayout.Button("1.5x Player")) player.MasterSpeedScale = 1.5f;
             if (GUILayout.Button("2.0x Player")) player.MasterSpeedScale = 2.0f;
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(2f);
+            GUILayout.Label($"180° Turnaround Pause: <b>{player.TurnaroundPauseDuration:F2}s</b> (Lower = Faster Flip)");
+            float newTurnPause = GUILayout.HorizontalSlider(player.TurnaroundPauseDuration, 0.0f, 0.60f);
+            if (Mathf.Abs(newTurnPause - player.TurnaroundPauseDuration) > 0.005f)
+            {
+                player.TurnaroundPauseDuration = newTurnPause;
+            }
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("0.10s (Snappy)")) player.TurnaroundPauseDuration = 0.10f;
+            if (GUILayout.Button("0.26s (Default)")) player.TurnaroundPauseDuration = 0.26f;
+            if (GUILayout.Button("0.45s (Slow)")) player.TurnaroundPauseDuration = 0.45f;
             GUILayout.EndHorizontal();
         }
         GUILayout.Space(4f);
@@ -494,7 +507,8 @@ public class MovementTestHarness : MonoBehaviour
             else if (player.IsPostSkidImmobile) status = $"IMMOBILE AFTER SKID ({player.PostSkidTimer:F1}s remaining)";
             else if (playerStun != null && playerStun.IsStunned) status = "STUNNED / RECOVERING";
             else if (playerSlip != null && playerSlip.IsSlipping) status = "SLIPPING ON PUDDLE";
-            else if (playerRb != null && playerRb.linearVelocity.magnitude > 0.1f)
+            else if (player.IsTurnaroundPausing) status = $"<color=#FFCC44>STATIONARY PAUSE BEFORE 180 TURN ({player.TurnaroundPauseTimer:F2}s)</color>";
+            else if (playerRb != null && playerRb.linearVelocity.magnitude > 0.01f)
             {
                 if (player.IsCounterBraking)
                 {
@@ -537,6 +551,113 @@ public class MovementTestHarness : MonoBehaviour
 
         GUILayout.EndArea();
 
+        if (player != null)
+        {
+            DrawFallTuningPanel();
+        }
+
         GUI.matrix = origMatrix;
+    }
+
+    private void DrawFallTuningPanel()
+    {
+        float panelX = 505f;
+        float panelW = 370f;
+        float panelH = 590f;
+        GUI.Box(new Rect(panelX, 15f, panelW, panelH), "=== FALL TUNING (PER DIRECTION) ===");
+        GUILayout.BeginArea(new Rect(panelX + 10f, 38f, panelW - 20f, panelH - 45f));
+
+        string diagModeText = player.UseHorizontalFallOnDiagonals ? "HORIZONTAL (Side Fall)" : "UP / DOWN (Vertical Fall)";
+        if (GUILayout.Button($"Diagonal Falls: {diagModeText}"))
+        {
+            player.UseHorizontalFallOnDiagonals = !player.UseHorizontalFallOnDiagonals;
+        }
+
+        GUILayout.Space(4f);
+        string preLeanText = player.EnablePreFallLean ? "ON" : "OFF";
+        if (GUILayout.Button($"Pre-Fall Gradual Lean: {preLeanText}"))
+        {
+            player.EnablePreFallLean = !player.EnablePreFallLean;
+        }
+
+        if (player.EnablePreFallLean)
+        {
+            GUILayout.Label($"  Up/Down Shrink: <b>{player.PreFallVerticalShrink * 100f:F0}%</b>");
+            float newShrink = GUILayout.HorizontalSlider(player.PreFallVerticalShrink, 0f, 0.35f);
+            if (Mathf.Abs(newShrink - player.PreFallVerticalShrink) > 0.005f)
+            {
+                player.PreFallVerticalShrink = newShrink;
+            }
+
+            GUILayout.Label($"  Horizontal Tilt Angle: <b>{player.PreFallLeanMaxAngle:F1}°</b>");
+            float newLeanAngle = GUILayout.HorizontalSlider(player.PreFallLeanMaxAngle, 0f, 25f);
+            if (Mathf.Abs(newLeanAngle - player.PreFallLeanMaxAngle) > 0.05f)
+            {
+                player.PreFallLeanMaxAngle = newLeanAngle;
+            }
+        }
+
+        GUILayout.Space(6f);
+
+        float upMult = player.UpFallSkidMultiplier;
+        float upDur = player.UpFallSkidDuration;
+        DrawFallAxisControls("UP (Away - North)", ref upMult, ref upDur);
+        player.UpFallSkidMultiplier = upMult;
+        player.UpFallSkidDuration = upDur;
+
+        GUILayout.Space(6f);
+
+        float downMult = player.DownFallSkidMultiplier;
+        float downDur = player.DownFallSkidDuration;
+        DrawFallAxisControls("DOWN (Toward - South)", ref downMult, ref downDur);
+        player.DownFallSkidMultiplier = downMult;
+        player.DownFallSkidDuration = downDur;
+
+        GUILayout.Space(6f);
+
+        float horizMult = player.HorizontalFallSkidMultiplier;
+        float horizDur = player.HorizontalFallSkidDuration;
+        DrawFallAxisControls("HORIZONTAL (Left / Right + Diagonals if ON)", ref horizMult, ref horizDur);
+        player.HorizontalFallSkidMultiplier = horizMult;
+        player.HorizontalFallSkidDuration = horizDur;
+
+        GUILayout.Space(8f);
+        GUILayout.Label($"Get-Up Recovery Duration: <b>{player.PostSkidImmobileDuration:F2}s</b>");
+        float newPostSkid = GUILayout.HorizontalSlider(player.PostSkidImmobileDuration, 0.2f, 1.5f);
+        if (Mathf.Abs(newPostSkid - player.PostSkidImmobileDuration) > 0.005f)
+        {
+            player.PostSkidImmobileDuration = newPostSkid;
+        }
+
+        GUILayout.Space(4f);
+        if (GUILayout.Button("Reset Fall Tuning to Default (1.35x / 0.45s)"))
+        {
+            player.UpFallSkidMultiplier = 1.35f;
+            player.UpFallSkidDuration = 0.45f;
+            player.DownFallSkidMultiplier = 1.35f;
+            player.DownFallSkidDuration = 0.45f;
+            player.HorizontalFallSkidMultiplier = 1.35f;
+            player.HorizontalFallSkidDuration = 0.45f;
+            player.PostSkidImmobileDuration = 0.65f;
+            player.UseHorizontalFallOnDiagonals = true;
+            player.EnablePreFallLean = true;
+            player.PreFallLeanMaxAngle = 0f;
+            player.PreFallVerticalShrink = 0.14f;
+        }
+
+        GUILayout.EndArea();
+    }
+
+    private void DrawFallAxisControls(string title, ref float multiplier, ref float duration)
+    {
+        GUI.color = new Color(0.55f, 0.92f, 1f);
+        GUILayout.Label($"<b>{title}</b>");
+        GUI.color = Color.white;
+
+        GUILayout.Label($"  Distance: {multiplier:F2}x");
+        multiplier = GUILayout.HorizontalSlider(multiplier, 0.2f, 3.5f);
+
+        GUILayout.Label($"  Fall Duration: {duration:F2}s (Lower = Faster)");
+        duration = GUILayout.HorizontalSlider(duration, 0.15f, 1.20f);
     }
 }

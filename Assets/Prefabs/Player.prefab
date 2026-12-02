@@ -411,9 +411,9 @@ MonoBehaviour:
   stepSurgeStrength: 0.28
   stepDipStrength: 0.22
   fallDamage: 1
-  fallSkidDuration: 1.1
-  fallSkidMultiplier: 1.1
-  postSkidImmobileDuration: 1
+  fallSkidDuration: 0.45
+  fallSkidMultiplier: 1.35
+  postSkidImmobileDuration: 0.65
   spriteTransform: {fileID: 3630902043202673505}
   sprintMultiplier: 1.25
   staminaDrainPerSecond: 25

@@ -49,11 +49,25 @@ public class TestArea8DirSpriteController : MonoBehaviour
     [Header("8-Directional Sprite Sets")]
     [SerializeField] private DirectionData[] directions = new DirectionData[8];
 
+    [Header("Fall & Recovery Sprites")]
+    [Tooltip("16-frame side fall + get-up sheet facing East (automatically mirrored for West).")]
+    [SerializeField] private Sprite[] fallSideFrames = new Sprite[16];
+
+    [Tooltip("16-frame forward (Up / North / NE / NW) fall + get-up sheet.")]
+    [SerializeField] private Sprite[] fallForwardFrames = new Sprite[16];
+
+    [Tooltip("18-frame backward/toward-camera (Down / South / SE / SW) fall + get-up sheet.")]
+    [SerializeField] private Sprite[] fallBackFrames = new Sprite[18];
+
     private Direction8 currentDirection = Direction8.South;
     private float animationTimer;
     private int currentFrameIndex;
     private bool isOverrideActive = true;
     private Sprite originalSpriteBeforeOverride;
+    private bool hasCapturedSpriteDefaults;
+    private bool baseFlipX;
+    private Vector3 baseSpriteLocalPosition = Vector3.zero;
+    private Vector3 baseSpriteLocalScale = Vector3.one;
 
     public bool IsOverrideActive
     {
@@ -101,6 +115,8 @@ public class TestArea8DirSpriteController : MonoBehaviour
 
     private void OnDisable()
     {
+        RestoreDefaultSpriteTransform();
+
         if (originalAnimator != null)
         {
             originalAnimator.enabled = true;
@@ -123,9 +139,19 @@ public class TestArea8DirSpriteController : MonoBehaviour
         if (spriteRenderer == null)
         {
             spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-            if (spriteRenderer != null && originalSpriteBeforeOverride == null)
-            {
+        }
+
+        if (spriteRenderer != null)
+        {
+            if (originalSpriteBeforeOverride == null)
                 originalSpriteBeforeOverride = spriteRenderer.sprite;
+
+            if (!hasCapturedSpriteDefaults)
+            {
+                baseFlipX = spriteRenderer.flipX;
+                baseSpriteLocalPosition = spriteRenderer.transform.localPosition;
+                baseSpriteLocalScale = spriteRenderer.transform.localScale;
+                hasCapturedSpriteDefaults = true;
             }
         }
 
@@ -133,6 +159,30 @@ public class TestArea8DirSpriteController : MonoBehaviour
         {
             originalAnimator = GetComponentInChildren<Animator>();
         }
+    }
+
+    private void RestoreDefaultSpriteTransform()
+    {
+        if (spriteRenderer == null || !hasCapturedSpriteDefaults)
+            return;
+
+        spriteRenderer.flipX = baseFlipX;
+        spriteRenderer.transform.localPosition = baseSpriteLocalPosition;
+        spriteRenderer.transform.localScale = baseSpriteLocalScale;
+    }
+
+    private bool HasValidSpriteArray(Sprite[] frames, int expectedCount)
+    {
+        if (frames == null || frames.Length < expectedCount)
+            return false;
+
+        for (int i = 0; i < expectedCount; i++)
+        {
+            if (frames[i] == null)
+                return false;
+        }
+
+        return true;
     }
 
     private void InitializeSpritesIfNeeded()
@@ -155,17 +205,13 @@ public class TestArea8DirSpriteController : MonoBehaviour
             if (directions[i] == null || directions[i].idleSprite == null)
                 return false;
 
-            if (directions[i].walkFrames == null || directions[i].walkFrames.Length < 8)
+            if (!HasValidSpriteArray(directions[i].walkFrames, 8))
                 return false;
-
-            for (int f = 0; f < 8; f++)
-            {
-                if (directions[i].walkFrames[f] == null)
-                    return false;
-            }
         }
 
-        return true;
+        return HasValidSpriteArray(fallSideFrames, 16)
+            && HasValidSpriteArray(fallForwardFrames, 16)
+            && HasValidSpriteArray(fallBackFrames, 18);
     }
 
 #if UNITY_EDITOR
@@ -200,7 +246,37 @@ public class TestArea8DirSpriteController : MonoBehaviour
             }
         }
 
-        Debug.Log("[TEST AREA] 8-Directional Walking & Rotation sprites successfully loaded from Assets/Art/Player!");
+        // 3. Directional Fall + Recovery Sheets
+        fallSideFrames = LoadIndexedSpriteSheet("Assets/Art/Player/fallingclear.png", 16);
+        fallForwardFrames = LoadIndexedSpriteSheet("Assets/Art/Player/falling forward.png", 16);
+        fallBackFrames = LoadIndexedSpriteSheet("Assets/Art/Player/fallingback.png", 18);
+
+        Debug.Log("[TEST AREA] 8-Directional Walking, Rotation, and Fall sprites successfully loaded from Assets/Art/Player!");
+    }
+
+    private Sprite[] LoadIndexedSpriteSheet(string path, int expectedCount)
+    {
+        Sprite[] result = new Sprite[expectedCount];
+        UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(path);
+        if (assets == null)
+            return result;
+
+        foreach (var asset in assets)
+        {
+            if (asset is Sprite s)
+            {
+                int underscoreIdx = s.name.LastIndexOf('_');
+                if (underscoreIdx >= 0 && int.TryParse(s.name.Substring(underscoreIdx + 1), out int frameIdx))
+                {
+                    if (frameIdx >= 0 && frameIdx < expectedCount)
+                    {
+                        result[frameIdx] = s;
+                    }
+                }
+            }
+        }
+
+        return result;
     }
 
     private Sprite LoadSpriteAsset(string path)
@@ -236,8 +312,10 @@ public class TestArea8DirSpriteController : MonoBehaviour
         float speedSqr = velocity.sqrMagnitude;
         bool hasVelocity = speedSqr > 0.04f;
 
-        // Is moving: active if keys are held, or still coasting with speed
-        bool isMoving = hasInput || hasVelocity;
+        bool isTurnaroundPausing = playerController != null && playerController.IsTurnaroundPausing;
+
+        // Is moving: active if keys are held, or still coasting with speed (paused stationary during 180 turnaround beat)
+        bool isMoving = !isTurnaroundPausing && (hasInput || hasVelocity);
 
         // Freeze animation when stunned, slipping, or immobile after skid
         PlayerStun stun = GetComponent<PlayerStun>();
@@ -249,7 +327,7 @@ public class TestArea8DirSpriteController : MonoBehaviour
         if (playerController != null && playerController.IsPostSkidImmobile) isMoving = false;
 
         // Reverse braking: active input clearly opposes velocity (speed > 0.03 units/s)
-        bool isReverseBraking = hasInput && speedSqr > 0.001f && Vector2.Dot(input, velocity) < -0.05f;
+        bool isReverseBraking = !isTurnaroundPausing && hasInput && speedSqr > 0.001f && Vector2.Dot(input, velocity) < -0.05f;
 
         // Determine facing direction:
         // Use intentional movement input (WASD / Phone tilt) so that physical sway wobble
@@ -259,6 +337,11 @@ public class TestArea8DirSpriteController : MonoBehaviour
             // Wipeout skid: face the direction of the physical slide
             currentDirection = ResolveDirectionFromInput(velocity, currentDirection);
             isMoving = true;
+        }
+        else if (isTurnaroundPausing)
+        {
+            // Stationary beat before 180 flip: hold current facing idle pose until pause finishes
+            isMoving = false;
         }
         else if (isReverseBraking)
         {
@@ -277,6 +360,12 @@ public class TestArea8DirSpriteController : MonoBehaviour
         DirectionData activeData = directions[(int)currentDirection];
         if (activeData == null)
             return;
+
+        // Directional Fall & Recovery animation across all 8 directions
+        if (TryPlayFallAnimation(activeData))
+            return;
+
+        RestoreDefaultSpriteTransform();
 
         if (isMoving)
         {
@@ -322,6 +411,93 @@ public class TestArea8DirSpriteController : MonoBehaviour
                 spriteRenderer.sprite = activeData.idleSprite;
             }
         }
+    }
+
+    private bool TryPlayFallAnimation(DirectionData activeData)
+    {
+        if (playerController == null || (!playerController.IsFallingSkid && !playerController.IsPostSkidImmobile))
+            return false;
+
+        Sprite[] sheet;
+        int expectedCount;
+        int fallStart, fallEnd, recStart, recEnd;
+        bool flipX = false;
+
+        Direction8 fallAnimDirection = currentDirection;
+        if (playerController.UseHorizontalFallOnDiagonals)
+        {
+            if (currentDirection == Direction8.NorthEast || currentDirection == Direction8.SouthEast)
+                fallAnimDirection = Direction8.East;
+            else if (currentDirection == Direction8.NorthWest || currentDirection == Direction8.SouthWest)
+                fallAnimDirection = Direction8.West;
+        }
+
+        switch (fallAnimDirection)
+        {
+            case Direction8.East:
+                sheet = fallSideFrames;
+                expectedCount = 16;
+                fallStart = 2; fallEnd = 7;
+                recStart = 8; recEnd = 15;
+                break;
+
+            case Direction8.West:
+                sheet = fallSideFrames;
+                expectedCount = 16;
+                fallStart = 2; fallEnd = 7;
+                recStart = 8; recEnd = 15;
+                flipX = true;
+                break;
+
+            case Direction8.North:
+            case Direction8.NorthEast:
+            case Direction8.NorthWest:
+                sheet = fallForwardFrames;
+                expectedCount = 16;
+                fallStart = 4; fallEnd = 7;
+                recStart = 8; recEnd = 15;
+                break;
+
+            case Direction8.South:
+            case Direction8.SouthEast:
+            case Direction8.SouthWest:
+            default:
+                sheet = fallBackFrames;
+                expectedCount = 18;
+                fallStart = 6; fallEnd = 10;
+                recStart = 11; recEnd = 17;
+                break;
+        }
+
+        if (!HasValidSpriteArray(sheet, expectedCount))
+            return false;
+
+        float refHeight = activeData.idleSprite != null ? activeData.idleSprite.bounds.size.y : 0.58f;
+        float fallHeight = sheet[0] != null ? sheet[0].bounds.size.y : refHeight;
+        if (fallHeight > refHeight * 1.5f && refHeight > 0.01f)
+        {
+            spriteRenderer.transform.localScale = baseSpriteLocalScale * (refHeight / fallHeight);
+        }
+        else
+        {
+            spriteRenderer.transform.localScale = baseSpriteLocalScale;
+        }
+
+        int frame = playerController.IsFallingSkid
+            ? MapProgressToFrameRange(playerController.FallSkidProgress, fallStart, fallEnd)
+            : MapProgressToFrameRange(playerController.PostSkidProgress, recStart, recEnd);
+
+        spriteRenderer.flipX = flipX;
+        spriteRenderer.transform.localPosition = baseSpriteLocalPosition;
+        currentFrameIndex = frame;
+        spriteRenderer.sprite = sheet[frame];
+        return true;
+    }
+
+    private static int MapProgressToFrameRange(float progress, int startFrame, int endFrame)
+    {
+        int count = Mathf.Max(1, endFrame - startFrame + 1);
+        return startFrame + Mathf.Clamp(Mathf.FloorToInt(progress * count), 0, count - 1);
     }
 
     public static Direction8 ResolveDirectionFromInput(Vector2 input, Direction8 fallback)

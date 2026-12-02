@@ -98,7 +98,8 @@ public class PlayerAnimationController : MonoBehaviour
         float speedSqr = velocity.sqrMagnitude;
         bool hasVelocity = speedSqr > movementThreshold * movementThreshold;
 
-        bool isMoving = hasInput || hasVelocity;
+        bool isTurnaroundPausing = playerController != null && playerController.IsTurnaroundPausing;
+        bool isMoving = !isTurnaroundPausing && (hasInput || hasVelocity);
 
         if (playerStun != null && playerStun.IsStunned)
             isMoving = false;
@@ -109,7 +110,7 @@ public class PlayerAnimationController : MonoBehaviour
         if (playerController != null && (playerController.IsFallingSkid || playerController.IsPostSkidImmobile))
             isMoving = false;
 
-        bool isReverseBraking = hasInput && speedSqr > 0.001f && Vector2.Dot(input, velocity) < -0.05f;
+        bool isReverseBraking = !isTurnaroundPausing && hasInput && speedSqr > 0.001f && Vector2.Dot(input, velocity) < -0.05f;
 
         if (isMoving)
         {
