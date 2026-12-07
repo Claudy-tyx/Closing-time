@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Matcha Cake
   itemIcon: {fileID: 21300000, guid: 29987d77279df457994d069d25b3d069, type: 3}
-  description: A fluffy little slice of green happiness. Tastes like a peaceful afternoon in a fairy garden.
+  description: A fluffy little slice of green happiness. Tastes like a peaceful afternoon in a fairy garden. Restores hearts.
   heartsRestored: 2
   consciousnessRestored: 0
   staminaRestored: 0

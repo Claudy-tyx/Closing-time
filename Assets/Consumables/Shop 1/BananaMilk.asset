@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Bannana Milk
   itemIcon: {fileID: 21300000, guid: 932a45ba49922457a991ea74e1099e2d, type: 3}
-  description: Smooth, sweet, and wonderfully banana-y! A cheerful little hug from a very happy banana.
+  description: Smooth, sweet, and wonderfully banana-y! A cheerful little hug from a very happy banana. Restores hearts and consciousness.
   heartsRestored: 1
   consciousnessRestored: 5
   staminaRestored: 0

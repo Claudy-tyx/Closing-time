@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Tuna Mayo Onigiri
   itemIcon: {fileID: 21300000, guid: 5e2e6211c735740bfba301ff6f20cb0d, type: 3}
-  description: Creamy tuna mayo snuggled inside a soft rice pillow. Simple, comforting, and oh-so-delicious!
+  description: Creamy tuna mayo snuggled inside a soft rice pillow. Simple, comforting, and oh-so-delicious! Restores hearts.
   heartsRestored: 1
   consciousnessRestored: 0
   staminaRestored: 0

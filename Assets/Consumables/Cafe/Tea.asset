@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Tea
   itemIcon: {fileID: 21300000, guid: 3863075f04e034f22b40d770922bdba0, type: 3}
-  description: A gentle brew of warmth and wonder. Take a sip, and let your worries drift away.
+  description: A gentle brew of warmth and wonder. Take a sip, and let your worries drift away. Restores consciousness.
   heartsRestored: 0
   consciousnessRestored: 15
   staminaRestored: 0

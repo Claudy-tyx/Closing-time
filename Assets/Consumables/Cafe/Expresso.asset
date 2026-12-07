@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Expresso
   itemIcon: {fileID: 21300000, guid: bc18db27c18dd415ca2065e35b2576f2, type: 3}
-  description: A tiny cup of mighty magic! One sip and suddenly the world moves a little faster.
+  description: A tiny cup of mighty magic! One sip and suddenly the world moves a little faster. Restores consciousness.
   heartsRestored: 0
   consciousnessRestored: 30
   staminaRestored: 0

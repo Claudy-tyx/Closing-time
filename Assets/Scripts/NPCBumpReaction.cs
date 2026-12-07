@@ -20,6 +20,10 @@ public class NPCBumpReaction : MonoBehaviour
     [Tooltip("The player only loses a heart if they walk into the NPC at least this fast. Gentler contact, or the NPC walking into the player, still makes the NPC react.")]
     [SerializeField] private float minDamageSpeed = 0.5f;
 
+    [Header("After The Push")]
+    [Tooltip("How quickly leftover speed from being shoved fades out, so the NPC doesn't drift away. Higher stops sooner; 0 lets it drift forever.")]
+    [SerializeField] private float pushSlowdown = 6f;
+
     [Header("Knockback")]
     [SerializeField] private float knockbackDistance = 0.3f;
     [SerializeField] private float knockbackDuration = 0.12f;
@@ -44,6 +48,24 @@ public class NPCBumpReaction : MonoBehaviour
 
         if (npcBodyCollider == null)
             npcBodyCollider = GetComponent<Collider2D>();
+    }
+
+    private void FixedUpdate()
+    {
+        // NPCs have no friction, so speed from being shoved (e.g. bumped
+        // again during the cooldown) would last forever. Fade it out.
+        // Scripted movement uses MovePosition and isn't affected.
+        if (IsBumping || pushSlowdown <= 0f)
+            return;
+
+        if (rb.linearVelocity.sqrMagnitude > 0f)
+        {
+            rb.linearVelocity = Vector2.MoveTowards(
+                rb.linearVelocity,
+                Vector2.zero,
+                pushSlowdown * Time.fixedDeltaTime
+            );
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -166,6 +188,10 @@ public class NPCBumpReaction : MonoBehaviour
         rb.MovePosition(start);
 
         yield return new WaitForFixedUpdate();
+
+        // Drop the speed the collision gave them, so they stay where
+        // they were instead of floating off once the knock-back ends.
+        rb.linearVelocity = Vector2.zero;
 
         // Cooldown begins after returning.
         nextDamageTime = Time.time + damageCooldown;

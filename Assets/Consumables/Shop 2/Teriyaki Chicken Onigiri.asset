@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Teriyaki Chicken Onigiri
   itemIcon: {fileID: 21300000, guid: b6bc07d1b89894ff5913889b7452da45, type: 3}
-  description: Tender chicken glazed in sweet teriyaki sauce, tucked into a cozy rice blanket. Happiness in every bite!
+  description: Tender chicken glazed in sweet teriyaki sauce, tucked into a cozy rice blanket. Happiness in every bite! Restores hearts.
   heartsRestored: 2
   consciousnessRestored: 0
   staminaRestored: 0

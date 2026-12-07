@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Orange Juice
   itemIcon: {fileID: 21300000, guid: cb3801a843ba0443087d8012239b2752, type: 3}
-  description: A refreshing bottle of orange juice loved by the city. Restores some stamina.
+  description: A refreshing bottle of orange juice loved by the city. Restores consciousness.
   heartsRestored: 0
   consciousnessRestored: 20
   staminaRestored: 0

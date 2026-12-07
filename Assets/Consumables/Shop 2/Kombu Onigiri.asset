@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Kombu Onigiri
   itemIcon: {fileID: 21300000, guid: 24cb44906325e479ea6e4f0bd6129dd7, type: 3}
-  description: Sweet and savoury seaweed nestled in fluffy rice. A little ocean treasure wrapped in nori!
+  description: Sweet and savoury seaweed nestled in fluffy rice. A little ocean treasure wrapped in nori! Restores hearts.
   heartsRestored: 1
   consciousnessRestored: 0
   staminaRestored: 0

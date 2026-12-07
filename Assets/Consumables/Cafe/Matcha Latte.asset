@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Matcha Latte
   itemIcon: {fileID: 21300000, guid: 6d7417dced5c148f8be92c308b7b44fb, type: 3}
-  description: Velvety matcha swirled with creamy milk. Like sipping on a little green daydream.
+  description: Velvety matcha swirled with creamy milk. Like sipping on a little green daydream. Restores hearts and consciousness.
   heartsRestored: 1
   consciousnessRestored: 20
   staminaRestored: 0

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Plum Onigiri
   itemIcon: {fileID: 21300000, guid: da31a8d983f174f578b13a6ecb52105a, type: 3}
-  description: A tiny rice triangle hiding a tangy pickled plum! One bite and your taste buds are off on a little adventure.
+  description: A tiny rice triangle hiding a tangy pickled plum! One bite and your taste buds are off on a little adventure. Restores hearts.
   heartsRestored: 1
   consciousnessRestored: 0
   staminaRestored: 0

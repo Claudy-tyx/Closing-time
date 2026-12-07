@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Melon Milk
   itemIcon: {fileID: 21300000, guid: 2cd454a46a76c406fb0cf2d7d519b9e9, type: 3}
-  description: A dreamy blend of mellow melons and milky goodness. Like drinking a fluffy green cloud!
+  description: A dreamy blend of mellow melons and milky goodness. Like drinking a fluffy green cloud! Restores consciousness.
   heartsRestored: 0
   consciousnessRestored: 14
   staminaRestored: 0

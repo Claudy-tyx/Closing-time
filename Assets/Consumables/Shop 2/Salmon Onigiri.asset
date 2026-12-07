@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Salmon Onigiri
   itemIcon: {fileID: 21300000, guid: 9c537ea8872db4e7891753d1af305bbf, type: 3}
-  description: A fluffy rice triangle with a savoury salmon surprise tucked inside. A little taste of the sea, wrapped with love!
+  description: A fluffy rice triangle with a savoury salmon surprise tucked inside. A little taste of the sea, wrapped with love! Restores hearts.
   heartsRestored: 1
   consciousnessRestored: 0
   staminaRestored: 0

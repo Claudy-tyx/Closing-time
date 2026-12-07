@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Cappuccino
   itemIcon: {fileID: 21300000, guid: 6014d4bac535c40e482d93a9b17233ef, type: 3}
-  description: A warm hug in a cup, topped with a fluffy cloud of milk foam.
+  description: A warm hug in a cup, topped with a fluffy cloud of milk foam. Restores hearts and consciousness.
   heartsRestored: 1
   consciousnessRestored: 20
   staminaRestored: 0

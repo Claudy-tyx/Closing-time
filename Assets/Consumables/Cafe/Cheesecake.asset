@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Cheesecake
   itemIcon: {fileID: 21300000, guid: 2642954809c7644efb29dbe751ae0b02, type: 3}
-  description: Soft, creamy, and sweet as a cloud. A tiny slice of heaven on a plate.
+  description: Soft, creamy, and sweet as a cloud. A tiny slice of heaven on a plate. Restores hearts and consciousness.
   heartsRestored: 1
   consciousnessRestored: 10
   staminaRestored: 0

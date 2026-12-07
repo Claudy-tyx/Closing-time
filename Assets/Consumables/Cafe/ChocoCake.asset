@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Chocolate Cake
   itemIcon: {fileID: 21300000, guid: fdf18ec928e3446c2a4fa7993e9ef2ac, type: 3}
-  description: Rich, fudgy, and dangerously dreamy. One bite and all your troubles melt away!
+  description: Rich, fudgy, and dangerously dreamy. One bite and all your troubles melt away! Restores hearts.
   heartsRestored: 2
   consciousnessRestored: 0
   staminaRestored: 0

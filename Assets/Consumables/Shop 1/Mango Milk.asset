@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Mango Milk
   itemIcon: {fileID: 21300000, guid: 76efbe02bbbd547288d9515512d490ac, type: 3}
-  description: A little sip of tropical sunshine! Sweet mangoes and creamy milk, bottled up like a summer daydream.
+  description: A little sip of tropical sunshine! Sweet mangoes and creamy milk, bottled up like a summer daydream. Restores consciousness.
   heartsRestored: 0
   consciousnessRestored: 15
   staminaRestored: 0

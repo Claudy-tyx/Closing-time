@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
   itemName: Strawberry Cake
   itemIcon: {fileID: 21300000, guid: f51d5bcf003694e3aabd5d69e8dab037, type: 3}
-  description: Fluffy layers of cream and strawberries, sprinkled with a little bit of love.
+  description: Fluffy layers of cream and strawberries, sprinkled with a little bit of love. Restores hearts and consciousness.
   heartsRestored: 2
   consciousnessRestored: 5
   staminaRestored: 0

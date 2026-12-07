@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 using TMPro;
 
 public class CafeShopUI : MonoBehaviour
@@ -44,6 +45,10 @@ public class CafeShopUI : MonoBehaviour
     private RunData runData;
     private ConsumableManager consumableManager;
 
+    // The player is frozen while the menu is open, like during dialogue.
+    private bool isOpen;
+    private PlayerController lockedPlayer;
+
     private void Awake()
     {
         previousButton.onClick.AddListener(PreviousItem);
@@ -65,12 +70,54 @@ public class CafeShopUI : MonoBehaviour
     {
         if (runData != null)
             runData.OnDataChanged -= Refresh;
+
+        ReleasePlayer();
     }
 
     private void OnDestroy()
     {
         if (runData != null)
             runData.OnDataChanged -= Refresh;
+
+        ReleasePlayer();
+    }
+
+    private void Update()
+    {
+        // Escape also closes the menu, since the X can be hard to spot.
+        if (isOpen &&
+            Keyboard.current != null &&
+            Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            Close();
+        }
+    }
+
+    private void LockPlayer()
+    {
+        isOpen = true;
+
+        if (lockedPlayer == null)
+        {
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+
+            if (player != null)
+                lockedPlayer = player.GetComponent<PlayerController>();
+        }
+
+        if (lockedPlayer != null)
+            lockedPlayer.SetMovementLocked(true);
+    }
+
+    private void ReleasePlayer()
+    {
+        if (!isOpen)
+            return;
+
+        isOpen = false;
+
+        if (lockedPlayer != null)
+            lockedPlayer.SetMovementLocked(false);
     }
 
     public void Open()
@@ -108,12 +155,15 @@ public class CafeShopUI : MonoBehaviour
             messageText.text = "";
 
         Refresh();
+        LockPlayer();
     }
 
     public void Close()
     {
         if (panelAnimator != null)
             panelAnimator.Close();
+
+        ReleasePlayer();
     }
 
     private void PreviousItem()
