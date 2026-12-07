@@ -68,11 +68,6 @@ public class PubMapUI : MonoBehaviour
             homeLocationCircle.SetActive(
                 unlocked && homeRevealed
             );
-
-        Debug.Log(
-            $"Pub map unlocked: {unlocked}, " +
-            $"Home revealed: {homeRevealed}"
-        );
     }
 
     public void OpenMap()

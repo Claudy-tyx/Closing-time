@@ -122,6 +122,158 @@ public class RunData : ScriptableObject
 
     public event Action OnDataChanged;
 
+    // SAVING
+
+    // Long-term progress written to the save file (see SaveSystem).
+    // Per-run state (current hearts, the trash bag, searched cans...)
+    // isn't saved: quitting mid-run simply loses that run.
+    [Serializable]
+    public class SaveData
+    {
+        public int version = 1;
+
+        public int coins;
+        public float distanceWalked;
+        public int distanceAvailable;
+
+        public int balanceLevel;
+        public int speedLevel;
+        public int recoveryLevel;
+        public int sightLevel;
+        public int luckLevel;
+        public int consciousnessPurchases;
+
+        public int extraHeartsPurchased;
+        public bool sprintUnlocked;
+        public bool enhancedHealingUnlocked;
+        public bool allergenImmunityUnlocked;
+        public bool nonSlipShoesUnlocked;
+        public bool minimapUnlocked;
+
+        public int totalRunsStarted;
+        public int totalFailedRuns;
+        public int totalCoinsCollected;
+
+        public bool introductionCompleted;
+        public bool firstUpgradeTutorialCompleted;
+        public bool coinUpgradeTutorialCompleted;
+        public bool thirdFailureRewardClaimed;
+        public bool fifthFailureRewardClaimed;
+        public bool pubMapUnlocked;
+        public bool homeLocationRevealed;
+
+        public float playthroughTime;
+        public bool playthroughFinished;
+    }
+
+    public SaveData CreateSaveData()
+    {
+        return new SaveData
+        {
+            coins = coins,
+            distanceWalked = distanceWalked,
+            distanceAvailable = distanceAvailable,
+
+            balanceLevel = balanceLevel,
+            speedLevel = speedLevel,
+            recoveryLevel = recoveryLevel,
+            sightLevel = sightLevel,
+            luckLevel = luckLevel,
+            consciousnessPurchases = consciousnessPurchases,
+
+            extraHeartsPurchased = extraHeartsPurchased,
+            sprintUnlocked = sprintUnlocked,
+            enhancedHealingUnlocked = enhancedHealingUnlocked,
+            allergenImmunityUnlocked = allergenImmunityUnlocked,
+            nonSlipShoesUnlocked = nonSlipShoesUnlocked,
+            minimapUnlocked = minimapUnlocked,
+
+            totalRunsStarted = totalRunsStarted,
+            totalFailedRuns = totalFailedRuns,
+            totalCoinsCollected = totalCoinsCollected,
+
+            introductionCompleted = introductionCompleted,
+            firstUpgradeTutorialCompleted = firstUpgradeTutorialCompleted,
+            coinUpgradeTutorialCompleted = coinUpgradeTutorialCompleted,
+            thirdFailureRewardClaimed = thirdFailureRewardClaimed,
+            fifthFailureRewardClaimed = fifthFailureRewardClaimed,
+            pubMapUnlocked = pubMapUnlocked,
+            homeLocationRevealed = homeLocationRevealed,
+
+            playthroughTime = TotalPlaythroughTime,
+            playthroughFinished = playthroughFinished
+        };
+    }
+
+    public void ApplySaveData(SaveData save)
+    {
+        if (save == null)
+            return;
+
+        coins = Mathf.Max(0, save.coins);
+        distanceWalked = Mathf.Max(0f, save.distanceWalked);
+        distanceAvailable = Mathf.Max(0, save.distanceAvailable);
+
+        balanceLevel = Mathf.Clamp(save.balanceLevel, 0, 4);
+        speedLevel = Mathf.Clamp(save.speedLevel, 0, 4);
+        recoveryLevel = Mathf.Clamp(save.recoveryLevel, 0, 4);
+        sightLevel = Mathf.Clamp(save.sightLevel, 0, 4);
+        luckLevel = Mathf.Clamp(save.luckLevel, 0, 4);
+        consciousnessPurchases = Mathf.Max(0, save.consciousnessPurchases);
+
+        extraHeartsPurchased = Mathf.Max(0, save.extraHeartsPurchased);
+        sprintUnlocked = save.sprintUnlocked;
+        enhancedHealingUnlocked = save.enhancedHealingUnlocked;
+        allergenImmunityUnlocked = save.allergenImmunityUnlocked;
+        nonSlipShoesUnlocked = save.nonSlipShoesUnlocked;
+        minimapUnlocked = save.minimapUnlocked;
+
+        totalRunsStarted = Mathf.Max(0, save.totalRunsStarted);
+        totalFailedRuns = Mathf.Max(0, save.totalFailedRuns);
+        totalCoinsCollected = Mathf.Max(0, save.totalCoinsCollected);
+
+        introductionCompleted = save.introductionCompleted;
+        firstUpgradeTutorialCompleted = save.firstUpgradeTutorialCompleted;
+        coinUpgradeTutorialCompleted = save.coinUpgradeTutorialCompleted;
+        thirdFailureRewardClaimed = save.thirdFailureRewardClaimed;
+        fifthFailureRewardClaimed = save.fifthFailureRewardClaimed;
+        pubMapUnlocked = save.pubMapUnlocked;
+        homeLocationRevealed = save.homeLocationRevealed;
+
+        // Playtime carries on from the saved total at the next run. A
+        // finished playthrough stays finished, so its time stays frozen.
+        accumulatedPlaythroughTime = Mathf.Max(0f, save.playthroughTime);
+        playthroughStarted = save.playthroughFinished;
+        playthroughFinished = save.playthroughFinished;
+
+        NotifyChanged();
+    }
+
+#if UNITY_EDITOR
+    // Progress now lives in the save file. When you stop playing in the
+    // editor, wipe it from this asset so test values never get committed.
+    private void OnEnable()
+    {
+        UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+        UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeChanged;
+    }
+
+    private void OnDisable()
+    {
+        UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+    }
+
+    private void OnPlayModeChanged(UnityEditor.PlayModeStateChange state)
+    {
+        if (state != UnityEditor.PlayModeStateChange.EnteredEditMode)
+            return;
+
+        ResetAllProgress();
+        lastDamageCause = DamageCause.Unknown;
+        UnityEditor.EditorUtility.SetDirty(this);
+    }
+#endif
+
     // CURRENCIES
 
     public int Coins => coins;
@@ -355,6 +507,7 @@ public class RunData : ScriptableObject
     public void CompleteFirstUpgradeTutorial()
     {
         firstUpgradeTutorialCompleted = true;
+        NotifyChanged();
     }
 
     public void ClaimThirdFailureReward()
@@ -378,6 +531,7 @@ public class RunData : ScriptableObject
     public void UnlockPubMap()
     {
         pubMapUnlocked = true;
+        NotifyChanged();
     }
 
     public void CompleteIntroduction()

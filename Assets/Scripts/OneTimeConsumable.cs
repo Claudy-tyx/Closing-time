@@ -119,11 +119,6 @@ public class OneTimeConsumable : InteractableObject
             );
         }
 
-        Debug.Log(
-            $"Consumed {consumableItem.itemName}. " +
-            $"Saved item ID: {itemId}"
-        );
-
         gameObject.SetActive(false);
     }
 }

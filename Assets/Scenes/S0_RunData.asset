@@ -12,28 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 816caf4a52abd49c8857c30191c563fb, type: 3}
   m_Name: S0_RunData
   m_EditorClassIdentifier: Assembly-CSharp::RunData
-  coins: 30
+  coins: 0
   coinsCollected: 0
-  distanceWalked: 1219.3068
-  distanceAvailable: 969
+  distanceWalked: 0
+  distanceAvailable: 0
   drinksPurchased: 0
   collectedTrash: []
   balanceLevel: 0
-  speedLevel: 1
+  speedLevel: 0
   recoveryLevel: 0
   sightLevel: 0
   luckLevel: 0
-  consciousnessPurchases: 1
+  consciousnessPurchases: 0
   baseConsciousness: 10
-  currentConsciousness: 6.116354
+  currentConsciousness: 10
   extraHeartsPurchased: 0
-  sprintUnlocked: 1
+  sprintUnlocked: 0
   enhancedHealingUnlocked: 0
   allergenImmunityUnlocked: 0
   nonSlipShoesUnlocked: 0
   minimapUnlocked: 0
   baseHearts: 3
-  currentHearts: 0
+  currentHearts: 3
   currentSprintStamina: 100
   maxSprintStamina: 100
   distanceUpgradeCosts: c8000000f4010000e8030000d0070000i
@@ -44,12 +44,12 @@ MonoBehaviour:
   allergenImmunityCost: 50
   nonSlipShoesCost: 50
   minimapCost: 40
-  totalRunsStarted: 8
-  totalFailedRuns: 10
-  totalCoinsCollected: 70
-  firstUpgradeTutorialCompleted: 1
-  thirdFailureRewardClaimed: 1
-  fifthFailureRewardClaimed: 1
-  pubMapUnlocked: 1
-  lastDamageCause: 1
+  totalRunsStarted: 0
+  totalFailedRuns: 0
+  totalCoinsCollected: 0
+  firstUpgradeTutorialCompleted: 0
+  thirdFailureRewardClaimed: 0
+  fifthFailureRewardClaimed: 0
+  pubMapUnlocked: 0
+  lastDamageCause: 0
   accumulatedPlaythroughTime: 0

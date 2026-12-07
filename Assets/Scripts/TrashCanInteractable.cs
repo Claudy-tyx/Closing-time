@@ -183,8 +183,6 @@ public class TrashCanInteractable : InteractableObject
                 foundMessageDuration,
                 true
             );
-        else
-            Debug.Log(message);
     }
 
 
@@ -210,7 +208,5 @@ public class TrashCanInteractable : InteractableObject
 
         if (speechBubble != null)
             speechBubble.ShowNotification(message);
-        else
-            Debug.Log(message);
     }
 }

@@ -99,8 +99,6 @@ public class PlayerAnimationController : MonoBehaviour
             return;
         }
 
-        Debug.Log("Player interaction animation triggered!");
-
         animator.SetTrigger(InteractHash);
     }
 }

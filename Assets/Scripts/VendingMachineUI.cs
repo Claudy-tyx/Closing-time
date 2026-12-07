@@ -170,11 +170,6 @@ public class VendingMachineUI : MonoBehaviour
         }
 
         UpdateDisplay();
-
-        Debug.Log(
-            $"Consumed {currentConsumable.itemName} " +
-            $"for {currentPrice} coins."
-        );
     }
 
     public void Close()

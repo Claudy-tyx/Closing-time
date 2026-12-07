@@ -70,13 +70,6 @@ public class BartenderNPC : InteractableObject
             (nextHintIndex + 1) % generalHints.Length;
 
         dialogueUI.ShowDialogue(new string[] { hint });
-
-        Debug.Log(
-            $"[BARTENDER DEBUG] " +
-            $"DialogueActive={BartenderDialogueUI.IsDialogueActive}, " +
-            $"IntroActive={introductionInProgress}, " +
-            $"TutorialActive={tutorialRoutine != null}"
-        );
     }
 
     private void TryStartMilestoneDialogue()
@@ -201,8 +194,6 @@ public class BartenderNPC : InteractableObject
 
         if (pubMapUI != null)
             pubMapUI.OpenMap(); // adding update to force open map now
-
-        Debug.Log("Home location revealed!");
     }
 
     private void StartPlayerIntroduction()
@@ -252,8 +243,6 @@ public class BartenderNPC : InteractableObject
 
         if (player != null)
             player.SetMovementLocked(false);
-
-        Debug.Log("First-time introduction completed!");
     }
 
     private void StartMilestone(
@@ -361,8 +350,6 @@ public class BartenderNPC : InteractableObject
 
         if (playerStatsUI != null)
             playerStatsUI.OpenCoinUpgrades();
-
-        Debug.Log("Coin upgrade tutorial completed!");
     }
 
     private void OnDestroy()
@@ -394,7 +381,5 @@ public class BartenderNPC : InteractableObject
 
         if (pubMapUI != null)
             pubMapUI.RefreshUnlock();
-
-        Debug.Log("Bartender gifted the city map!");
     }
     }

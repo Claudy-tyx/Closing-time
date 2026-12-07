@@ -73,10 +73,6 @@ public class RunEndDetector : MonoBehaviour
         // EndRun makes IsRunActive false, preventing duplicate counts.
         manager.EndRun();
 
-        Debug.Log(
-            $"Run failed! Total failures: {manager.TotalFailedRuns}"
-        );
-
         if (gameOverUI != null)
             gameOverUI.ShowGameOver(reason);
         else

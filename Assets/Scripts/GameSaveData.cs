@@ -15,7 +15,11 @@ public static class GameSaveData
 
         PlayerPrefs.SetInt(BusPassKey, 1);
         PlayerPrefs.Save();
+    }
 
-        Debug.Log("Bus pass permanently unlocked!");
+    public static void ClearBusPass()
+    {
+        PlayerPrefs.DeleteKey(BusPassKey);
+        PlayerPrefs.Save();
     }
 }

@@ -201,7 +201,6 @@ public class UpgradeRowUI : MonoBehaviour
         {
             Refresh();
             UIPurchaseSFX.Instance?.PlayPurchase();
-            Debug.Log($"Upgrade purchased: {gameObject.name}");
         }
     }
 }

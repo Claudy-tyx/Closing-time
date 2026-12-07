@@ -57,13 +57,6 @@ public class ConsumableManager : MonoBehaviour
         if (stamina > 0f)
             data.ChangeSprintStamina(stamina);
 
-        Debug.Log(
-            $"Used {item.itemName}: " +
-            $"+{hearts} hearts, " +
-            $"+{consciousness} consciousness, " +
-            $"+{stamina} stamina."
-        );
-
         return true;
     }
 }

@@ -64,7 +64,68 @@ public class RunManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
 
         if (runData == null)
+        {
             Debug.LogError("RunManager: RunData is not assigned!");
+            return;
+        }
+
+        LoadProgress();
+        runData.OnDataChanged += HandleDataChanged;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this && runData != null)
+            runData.OnDataChanged -= HandleDataChanged;
+    }
+
+    // SAVING
+
+    // Set when progress changes between runs (purchases, bartender
+    // rewards...). Saved at the end of the frame, at most once.
+    private bool saveRequested;
+
+    // Runs once per launch: this is the first, persistent RunManager.
+    private void LoadProgress()
+    {
+        // Start from a clean slate, then apply the save if there is one.
+        runData.ResetAllProgress();
+        SaveSystem.Load(runData);
+
+        // Refill hearts etc. using the loaded upgrades.
+        runData.StartNewRun();
+    }
+
+    public void SaveProgress()
+    {
+        saveRequested = false;
+        SaveSystem.Save(runData);
+    }
+
+    private void HandleDataChanged()
+    {
+        // Mid-run changes (consciousness draining, pickups...) aren't
+        // saved; the run's results are saved when it ends.
+        if (!IsRunActive)
+            saveRequested = true;
+    }
+
+    private void LateUpdate()
+    {
+        if (saveRequested && !IsRunActive)
+            SaveProgress();
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (Instance == this && runData != null)
+            SaveProgress();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused && Instance == this && runData != null)
+            SaveProgress();
     }
 
     public void BeginNewRun()
@@ -82,10 +143,12 @@ public class RunManager : MonoBehaviour
         LastRunTrashBonus = 0;
         LastRunTrashTotal = 0;
 
+        // Save before the run, so everything from the Pub (and this run
+        // counting as started) is kept even if the game is closed mid-run.
+        SaveProgress();
+
         IsRunActive = true;
         OnNewRunStarted?.Invoke();
-
-        Debug.Log("New run started!");
     }
 
     public void EndRun()
@@ -114,11 +177,7 @@ public class RunManager : MonoBehaviour
         LastRunTrashTotal =
             converted + LastRunTrashBonus;
 
-        Debug.Log(
-            $"Run ended! Trash: {converted}, " +
-            $"Luck bonus: {LastRunTrashBonus}, " +
-            $"Total earned: {LastRunTrashTotal}"
-        );
+        SaveProgress();
     }
 
     public void RecordFailedRun()
@@ -146,7 +205,11 @@ public class RunManager : MonoBehaviour
 
     public void FinishPlaythrough()
     {
-        runData?.FinishPlaythrough();
+        if (runData == null)
+            return;
+
+        runData.FinishPlaythrough();
+        SaveProgress();
     }
 
     public void CompleteFirstUpgradeTutorial()

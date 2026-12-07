@@ -31,7 +31,5 @@ public class ResetGameDataButton : MonoBehaviour
         }
 
         RunManager.Instance.Data.ResetAllProgress();
-
-        Debug.Log("Game data reset!");
     }
 }

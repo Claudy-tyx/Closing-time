@@ -24,6 +24,5 @@ public class CafeCounterNPC : InteractableObject
 
         // Welcome dialogue will be displayed through
         // your existing speech bubble system.
-        Debug.Log(welcomeMessage);
     }
 }

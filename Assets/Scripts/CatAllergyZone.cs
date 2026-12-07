@@ -93,10 +93,6 @@ public class CatAllergyZone : MonoBehaviour
 
         if (speechBubble != null)
             speechBubble.ShowNotification(sneezeMessage);
-
-        Debug.Log(
-            $"Cat allergy triggered! Damage: {heartDamage}"
-        );
     }
 
     private void OnDisable()

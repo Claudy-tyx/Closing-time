@@ -94,11 +94,6 @@ public class PlayerHealth : MonoBehaviour
         if (runData.CurrentHearts > 0 && playerStun != null)
             playerStun.ApplyStun();
 
-        Debug.Log(
-            $"Player took {damage} damage from {cause}. " +
-            $"HP: {runData.CurrentHearts}/{runData.MaxHearts}"
-        );
-
         if (runData.CurrentHearts <= 0)
             Die();
     }
@@ -128,7 +123,6 @@ public class PlayerHealth : MonoBehaviour
 
     private void Die()
     {
-        Debug.Log("PLAYER HAS 0 HP!");
 
         // RunEndDetector handles ending the run,
         // converting trash and displaying Game Over.

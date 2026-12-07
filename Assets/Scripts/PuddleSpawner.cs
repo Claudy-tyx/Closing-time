@@ -127,10 +127,6 @@ public class PuddleSpawner : MonoBehaviour
             positions.Add(spawnPosition);
             spawned++;
         }
-
-        Debug.Log(
-            $"PuddleSpawner: Spawned {spawned}/{puddleCount} puddles."
-        );
     }
 
     private int GetSelectedLayer()

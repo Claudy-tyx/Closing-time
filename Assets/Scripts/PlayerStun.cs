@@ -53,11 +53,6 @@ public class PlayerStun : MonoBehaviour
         );
 
         stunTimer = Mathf.Max(stunTimer, duration);
-
-        Debug.Log(
-            $"Player stunned for {duration:F1}s " +
-            $"(Recovery level {recoveryLevel})"
-        );
     }
 
     public void ClearStun()
