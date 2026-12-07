@@ -14,6 +14,12 @@ public class RunGameOverUI : MonoBehaviour
     [Header("Scene")]
     [SerializeField] private string pubSceneName = "PubInterior";
 
+    [Header("Distance From Home")]
+    [SerializeField] private Transform playerTransform;
+    [SerializeField] private Transform homeTransform;
+    [SerializeField] private float metresPerUnityUnit = 10f;
+    [SerializeField] private int showDistanceAfterDeathNumber = 7; 
+
     private bool gameOverActive;
     private bool waitingForMouseRelease;
 
@@ -50,8 +56,19 @@ public class RunGameOverUI : MonoBehaviour
         gameOverActive = true;
         waitingForMouseRelease = true;
 
-        if (reasonText != null)
-            reasonText.text = reason;
+        if (reasonText != null) {
+            string message = reason;
+
+            if (RunManager.Instance != null &&
+                RunManager.Instance.TotalFailedRuns >= showDistanceAfterDeathNumber &&
+                playerTransform != null &&
+                homeTransform != null)
+            {
+                float distance = Vector2.Distance((Vector2)playerTransform.position,(Vector2)homeTransform.position) * metresPerUnityUnit;
+                message = $"Distance from home: {distance:F0} m\n{reason}";
+            }
+            reasonText.text = message;
+        }
 
         if (RunManager.Instance != null)
         {

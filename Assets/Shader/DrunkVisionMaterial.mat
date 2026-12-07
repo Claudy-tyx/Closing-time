@@ -41,14 +41,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BlurStrength: 20
-    - _ClearRadius: 0.15
+    - _BlurStrength: 0.0680006
+    - _ClearRadius: 1.4954101
     - _EnableExternalAlpha: 0
     - _Feather: 0.25
     - _ZWrite: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _PlayerScreenPos: {r: 0.44467163, g: 0.5289304, b: 0, a: 0}
+    - _PlayerScreenPos: {r: 0.5, g: 0.5, b: 0, a: 0}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
