@@ -23,6 +23,7 @@ public class ReachedHomeUI : MonoBehaviour
     [SerializeField] private string pubScene = "PubInterior";
 
     private bool victoryShown;
+    private bool leaving;
 
     private void Awake()
     {
@@ -76,13 +77,30 @@ public class ReachedHomeUI : MonoBehaviour
 
     private void ReturnToMainMenu()
     {
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(startMenuScene);
+        LeaveTo(startMenuScene);
     }
 
     private void ReturnToPub()
     {
+        LeaveTo(pubScene);
+    }
+
+    // Fades out to the scene. The game stays paused until it has faded.
+    private void LeaveTo(string sceneName)
+    {
+        // Ignore a second click while already fading out.
+        if (leaving)
+            return;
+
+        leaving = true;
+
+        SceneTransitionManager transition = SceneTransitionManager.Instance;
+
+        if (transition != null && transition.FadeToScene(sceneName))
+            return;
+
+        // No fade available: go straight there.
         Time.timeScale = 1f;
-        SceneManager.LoadScene(pubScene);
+        SceneManager.LoadScene(sceneName);
     }
 }

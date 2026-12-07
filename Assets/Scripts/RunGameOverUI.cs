@@ -102,9 +102,14 @@ public class RunGameOverUI : MonoBehaviour
 
         gameOverActive = false;
 
-        // Restore normal gameplay before loading another scene.
-        Time.timeScale = 1f;
+        // Fade out to the Pub. The game stays paused until it has faded.
+        SceneTransitionManager transition = SceneTransitionManager.Instance;
 
+        if (transition != null && transition.FadeToScene(pubSceneName))
+            return;
+
+        // No fade available: go straight there.
+        Time.timeScale = 1f;
         SceneManager.LoadScene(pubSceneName);
     }
 

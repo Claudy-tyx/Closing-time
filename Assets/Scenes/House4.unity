@@ -3307,7 +3307,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneTransitionManager
   fadeCanvasGroup: {fileID: 456884920}
-  fadeDuration: 1
+  fadeDuration: 0.25
 --- !u!4 &1706334001
 Transform:
   m_ObjectHideFlags: 0

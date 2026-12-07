@@ -129,6 +129,45 @@ public class SceneTransitionManager : MonoBehaviour
         return true;
     }
 
+    // Fades to black, loads the scene and fades back in. Used to leave
+    // the end-of-run screens (game over, reached home), which pause the
+    // game: it stays paused while fading out, and runs again once the
+    // new scene has loaded.
+    public bool FadeToScene(string sceneName)
+    {
+        if (transitioning || string.IsNullOrWhiteSpace(sceneName))
+            return false;
+
+        // The run is over: forget any building or city return point.
+        insideInterior = false;
+        startingNewRun = false;
+        returnToCityStart = false;
+        citySceneName = null;
+
+        StartCoroutine(FadeToSceneRoutine(sceneName));
+        return true;
+    }
+
+    private IEnumerator FadeToSceneRoutine(string sceneName)
+    {
+        transitioning = true;
+        SetPlayerMovementLocked(true);
+
+        yield return Fade(1f);
+
+        Time.timeScale = 1f;
+
+        yield return LoadScene(sceneName);
+
+        SetPlayerMovementLocked(true);
+
+        yield return WaitForSceneToSettle();
+        yield return Fade(0f);
+
+        transitioning = false;
+        SetPlayerMovementLocked(false);
+    }
+
     private IEnumerator PubToCityTransition(string destinationCityScene)
     {
         transitioning = true;
