@@ -282,12 +282,15 @@ public class CafeShopUI : MonoBehaviour
         if (item == null)
             return;
 
-        if (!RunManager.Instance.IsRunActive)
+        if (RunManager.Instance == null ||
+            !RunManager.Instance.IsRunActive)
             return;
 
         if (runData.Coins < entry.price)
         {
-            foodDescriptionText.text = "Not enough coins!";
+            if (foodDescriptionText != null)
+                foodDescriptionText.text = "Not enough coins!";
+
             return;
         }
 
@@ -296,11 +299,17 @@ public class CafeShopUI : MonoBehaviour
         float consciousnessBefore = runData.CurrentConsciousness;
         float staminaBefore = runData.CurrentSprintStamina;
 
-        if (!runData.SpendCoins(entry.price))
-            return;
+        // Apply consumable, including Enhanced Healing, and only charge
+        // if it actually worked.
+        if (!consumableManager.UseConsumable(item))
+        {
+            if (foodDescriptionText != null)
+                foodDescriptionText.text = "Can't eat that right now.";
 
-        // Apply consumable, including Enhanced Healing.
-        consumableManager.UseConsumable(item);
+            return;
+        }
+
+        runData.SpendCoins(entry.price);
 
         // Calculate the actual amount restored.
         int heartsRestored =

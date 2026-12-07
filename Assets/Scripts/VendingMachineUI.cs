@@ -130,6 +130,15 @@ public class VendingMachineUI : MonoBehaviour
             return;
         }
 
+        if (RunManager.Instance == null ||
+            !RunManager.Instance.IsRunActive)
+        {
+            if (messageText != null)
+                messageText.text = "Can't buy that right now.";
+
+            return;
+        }
+
         if (runData.Coins < currentPrice)
         {
             if (messageText != null)
@@ -139,12 +148,18 @@ public class VendingMachineUI : MonoBehaviour
             return;
         }
 
-        if (!runData.SpendCoins(currentPrice))
-            return;
-        PlayWorldSFX(buySuccessClip, buySuccessVolume);
+        // Use the drink first, and only charge if it actually worked.
+        if (!manager.UseConsumable(currentConsumable))
+        {
+            if (messageText != null)
+                messageText.text = "Can't use that right now.";
 
-        // Apply the consumable immediately.
-        manager.UseConsumable(currentConsumable);
+            UpdateDisplay();
+            return;
+        }
+
+        runData.SpendCoins(currentPrice);
+        PlayWorldSFX(buySuccessClip, buySuccessVolume);
 
         runData.RecordDrinkPurchase();
 
