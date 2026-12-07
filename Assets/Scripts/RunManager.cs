@@ -67,24 +67,6 @@ public class RunManager : MonoBehaviour
             Debug.LogError("RunManager: RunData is not assigned!");
     }
 
-    private void LateUpdate()
-    {
-        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "NewCity")
-            return;
-
-        if (Time.frameCount % 120 != 0)
-            return;
-
-        Debug.Log(
-            $"[RUN DEBUG] " +
-            $"Active={IsRunActive}, " +
-            $"Scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}, " +
-            $"Hearts={runData?.CurrentHearts}, " +
-            $"Consciousness={runData?.CurrentConsciousness}, " +
-            $"TimerPaused={RunConsciousnessTimer.IsPaused}"
-        );
-    }
-
     public void BeginNewRun()
     {
         if (runData == null || IsRunActive)

@@ -41,8 +41,10 @@ public class AnimatedDoor : MonoBehaviour
 
         // When the scene unloads (e.g. walking into a building), Unity
         // reports the player "leaving" as objects switch off. The door
-        // can't animate then, and doesn't need to.
-        if (!isActiveAndEnabled)
+        // can't animate then, and doesn't need to. (isActiveAndEnabled can
+        // still be true at that moment, so check the object itself, which
+        // is exactly what StartCoroutine checks.)
+        if (!gameObject.activeInHierarchy)
             return;
 
         if (routine != null)

@@ -11,6 +11,12 @@ public class SceneTransitionManager : MonoBehaviour
     [SerializeField] private CanvasGroup fadeCanvasGroup;
     [SerializeField] private float fadeDuration = 0.4f;
 
+    [Tooltip("Frames to wait on the black screen after a new area loads, so its setup work (and any stutter) happens before the fade-in.")]
+    [SerializeField, Min(0)] private int settleFramesBeforeFadeIn = 3;
+
+    // A slow frame pauses the fade instead of making it skip ahead.
+    private const float MaxFadeStep = 1f / 20f;
+
     [Header("Fallback")]
     [Tooltip("City to load when leaving a building the player didn't enter from the city, e.g. after pressing Play inside an interior scene in the editor.")]
     [SerializeField] private string fallbackCitySceneName = "NewCity";
@@ -143,8 +149,8 @@ public class SceneTransitionManager : MonoBehaviour
         startingNewRun = false;
         insideInterior = false;
 
-        // Allow one frame for the new scene to initialize.
-        yield return null;
+        // Let the new scene finish setting up while the screen is black.
+        yield return WaitForSceneToSettle();
 
         // Fade back into gameplay.
         yield return Fade(0f);
@@ -209,7 +215,7 @@ public class SceneTransitionManager : MonoBehaviour
         // in, so it can't drift onto an exit or out of a doorway.
         SetPlayerMovementLocked(true);
 
-        yield return null;
+        yield return WaitForSceneToSettle();
         yield return Fade(0f);
 
         transitioning = false;
@@ -283,6 +289,15 @@ public class SceneTransitionManager : MonoBehaviour
         player.transform.position = position;
     }
 
+    // The first frames of a freshly loaded area are the slowest (every
+    // object runs its setup and gets drawn for the first time), so spend
+    // them on the black screen rather than during the fade-in.
+    private IEnumerator WaitForSceneToSettle()
+    {
+        for (int i = 0; i < Mathf.Max(1, settleFramesBeforeFadeIn); i++)
+            yield return null;
+    }
+
     private IEnumerator Fade(float targetAlpha)
     {
         if (fadeCanvasGroup == null)
@@ -296,7 +311,7 @@ public class SceneTransitionManager : MonoBehaviour
 
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, MaxFadeStep);
 
             fadeCanvasGroup.alpha = Mathf.Lerp(
                 startAlpha,

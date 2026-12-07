@@ -17,8 +17,12 @@ public class UIButtonEffects : MonoBehaviour, IPointerEnterHandler, IPointerExit
     [SerializeField, Range(0f, 1f)]
     private float clickVolume = 0.6f;
 
+    // One audio source shared by every button. A button's own source would
+    // be switched off (and its click cut short) when the button closes the
+    // panel it sits on, e.g. a menu's X.
+    private static AudioSource sharedClickSource;
+
     private Button button;
-    private AudioSource audioSource;
     private Vector3 originalScale;
     private bool hovering;
 
@@ -27,12 +31,22 @@ public class UIButtonEffects : MonoBehaviour, IPointerEnterHandler, IPointerExit
         button = GetComponent<Button>();
         originalScale = transform.localScale;
 
-        audioSource = gameObject.AddComponent<AudioSource>();
-        audioSource.playOnAwake = false;
-        audioSource.spatialBlend = 0f;
-        audioSource.outputAudioMixerGroup = uiSFXMixerGroup;
-
         button.onClick.AddListener(PlayClickSound);
+    }
+
+    private static AudioSource GetClickSource()
+    {
+        if (sharedClickSource == null)
+        {
+            GameObject holder = new GameObject("UI Click Audio");
+            DontDestroyOnLoad(holder);
+
+            sharedClickSource = holder.AddComponent<AudioSource>();
+            sharedClickSource.playOnAwake = false;
+            sharedClickSource.spatialBlend = 0f;
+        }
+
+        return sharedClickSource;
     }
 
     private void Update()
@@ -65,7 +79,11 @@ public class UIButtonEffects : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
     private void PlayClickSound()
     {
-        if (clickClip != null)
-            audioSource.PlayOneShot(clickClip, clickVolume);
+        if (clickClip == null)
+            return;
+
+        AudioSource source = GetClickSource();
+        source.outputAudioMixerGroup = uiSFXMixerGroup;
+        source.PlayOneShot(clickClip, clickVolume);
     }
 }

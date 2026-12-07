@@ -26,9 +26,9 @@ public class DistrictTrigger : MonoBehaviour
         DistrictAnnouncementUI.Instance?.ShowDistrict(districtName);
 
         // Change BGM only if a track is assigned.
-        if (districtBGM != null)
+        if (districtBGM != null && GameBGMManager.Instance != null)
         {
-            GameBGMManager.Instance?.PlayDistrictMusic(districtBGM);
+            GameBGMManager.Instance.PlayDistrictMusic(districtBGM);
         }
     }
 }

@@ -15,7 +15,24 @@ public class MinimapColliderRenderer : MonoBehaviour
     [Header("Filtering")]
     [SerializeField] private bool includeTriggers = false;
 
-    private readonly Dictionary<BoxCollider2D, Transform> markers = new();
+    [Header("Performance")]
+    [Tooltip("The minimap camera. Markers are only updated while it's switched on (i.e. the minimap is showing). Found automatically if empty.")]
+    [SerializeField] private Camera minimapCamera;
+
+    [Tooltip("Markers for things that never move (buildings, walls) are re-checked a few at a time instead of all every frame.")]
+    [SerializeField, Min(1)] private int staticMarkersPerFrame = 100;
+
+    private struct Marker
+    {
+        public BoxCollider2D box;
+        public Transform transform;
+    }
+
+    // Colliders on a moving body (cars, people) are updated every frame.
+    private readonly List<Marker> movingMarkers = new();
+    private readonly List<Marker> staticMarkers = new();
+    private int nextStaticMarker;
+    private bool wasShowing;
 
     private Sprite rectangleSprite;
     private Material markerMaterial;
@@ -47,6 +64,15 @@ public class MinimapColliderRenderer : MonoBehaviour
         markerMaterial = new Material(
             Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")
         );
+
+        if (minimapCamera == null)
+        {
+            MinimapCameraFollow follow =
+                FindFirstObjectByType<MinimapCameraFollow>();
+
+            if (follow != null)
+                minimapCamera = follow.GetComponent<Camera>();
+        }
 
         BuildMarkers();
     }
@@ -100,31 +126,76 @@ public class MinimapColliderRenderer : MonoBehaviour
         sr.sortingLayerName = "MinimapLayer";
         sr.sortingOrder = 1000;
 
-        markers.Add(box, marker.transform);
+        Marker entry = new Marker
+        {
+            box = box,
+            transform = marker.transform
+        };
+
+        Rigidbody2D body = box.attachedRigidbody;
+
+        if (body != null && body.bodyType != RigidbodyType2D.Static)
+            movingMarkers.Add(entry);
+        else
+            staticMarkers.Add(entry);
 
         UpdateMarker(box, marker.transform);
     }
 
     private void LateUpdate()
     {
-        foreach (var pair in markers)
+        // Nothing to update while the minimap isn't on screen.
+        bool showing = minimapCamera == null || minimapCamera.isActiveAndEnabled;
+
+        if (!showing)
         {
-            if (pair.Key == null)
-            {
-                if (pair.Value != null)
-                    pair.Value.gameObject.SetActive(false);
-
-                continue;
-            }
-
-            bool visible = ShouldInclude(pair.Key);
-
-            if (pair.Value.gameObject.activeSelf != visible)
-                pair.Value.gameObject.SetActive(visible);
-
-            if (visible)
-                UpdateMarker(pair.Key, pair.Value);
+            wasShowing = false;
+            return;
         }
+
+        for (int i = 0; i < movingMarkers.Count; i++)
+            RefreshMarker(movingMarkers[i]);
+
+        if (staticMarkers.Count == 0)
+            return;
+
+        // Just switched on: bring everything up to date once.
+        int count = wasShowing
+            ? Mathf.Min(staticMarkersPerFrame, staticMarkers.Count)
+            : staticMarkers.Count;
+
+        wasShowing = true;
+
+        for (int i = 0; i < count; i++)
+        {
+            if (nextStaticMarker >= staticMarkers.Count)
+                nextStaticMarker = 0;
+
+            RefreshMarker(staticMarkers[nextStaticMarker]);
+            nextStaticMarker++;
+        }
+    }
+
+    private void RefreshMarker(Marker marker)
+    {
+        if (marker.transform == null)
+            return;
+
+        if (marker.box == null)
+        {
+            if (marker.transform.gameObject.activeSelf)
+                marker.transform.gameObject.SetActive(false);
+
+            return;
+        }
+
+        bool visible = ShouldInclude(marker.box);
+
+        if (marker.transform.gameObject.activeSelf != visible)
+            marker.transform.gameObject.SetActive(visible);
+
+        if (visible)
+            UpdateMarker(marker.box, marker.transform);
     }
 
     private void UpdateMarker(

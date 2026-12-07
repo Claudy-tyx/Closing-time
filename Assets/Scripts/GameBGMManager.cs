@@ -43,6 +43,15 @@ public class GameBGMManager : MonoBehaviour
         normalVolume = bgmSource.volume;
     }
 
+    private void OnDestroy()
+    {
+        // The music manager lives in the city, so it's destroyed whenever
+        // the player goes into a building. Forget it, so nothing tries to
+        // play music through a destroyed object (e.g. a game over indoors).
+        if (Instance == this)
+            Instance = null;
+    }
+
     private void Start()
     {
         if (defaultBGM != null)

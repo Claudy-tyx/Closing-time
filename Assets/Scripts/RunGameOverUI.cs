@@ -86,8 +86,11 @@ public class RunGameOverUI : MonoBehaviour
         if (gameOverPanel != null)
             gameOverPanel.SetActive(true);
 
-        // Replace the current BGM with Game Over music.
-        GameBGMManager.Instance?.PlayGameOver();
+        // Replace the current BGM with Game Over music. Indoors there's no
+        // music manager. (Unity objects need "!= null", not "?.", to
+        // notice a destroyed object.)
+        if (GameBGMManager.Instance != null)
+            GameBGMManager.Instance.PlayGameOver();
 
         Time.timeScale = 0f;
     }

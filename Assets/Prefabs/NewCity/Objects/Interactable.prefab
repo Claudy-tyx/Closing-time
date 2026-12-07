@@ -14,7 +14,6 @@ GameObject:
   - component: {fileID: 728742201237495189}
   - component: {fileID: 6299303600031725406}
   - component: {fileID: 1433502084088841229}
-  - component: {fileID: 4884139603763097818}
   m_Layer: 11
   m_Name: Interactable
   m_TagString: Untagged
@@ -223,24 +222,6 @@ MonoBehaviour:
   highlightObject: {fileID: 5759790562169979620}
   noticeTitle: Notice #1
   noticeDescription: Welcome to the neighbourhood! It's a beautiful day to explore the city but be careful on your way home!
---- !u!114 &4884139603763097818
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1079678469251808717}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 64de8c755f6004255b69219be19f40f1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AutoCloseInteractionUI
-  player: {fileID: 0}
-  uiPanel: {fileID: 0}
-  maxDistance: 0.8
-  onAutoClose:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!1 &2800307308845577618
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class PubMapUI : MonoBehaviour
 {
@@ -33,6 +34,18 @@ public class PubMapUI : MonoBehaviour
     private void Start()
     {
         RefreshUnlock();
+    }
+
+    private void Update()
+    {
+        // Escape also closes the map.
+        if (mapPanel != null &&
+            mapPanel.activeSelf &&
+            Keyboard.current != null &&
+            Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CloseMap();
+        }
     }
 
     public void RefreshUnlock()

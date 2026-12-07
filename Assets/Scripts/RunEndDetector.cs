@@ -18,14 +18,6 @@ public class RunEndDetector : MonoBehaviour
 
     private void Update()
     {
-        if (Time.frameCount % 120 == 0)
-        {
-            Debug.Log(
-                $"[END DEBUG] Detector running. " +
-                $"Hearts={runData?.CurrentHearts}, " +
-                $"Consciousness={runData?.CurrentConsciousness}"
-            );
-        }
         RunManager manager = RunManager.Instance;
 
         if (manager == null || !manager.IsRunActive)
