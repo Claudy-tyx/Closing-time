@@ -38,7 +38,15 @@ public class RoadVehicleSpawner : MonoBehaviour
     [Tooltip("How far outside the camera cars should spawn.")]
     [SerializeField] private float spawnPadding = 3f;
 
+    [Tooltip("A new car only appears if this much road around it is free " +
+             "of other cars (and the player). Otherwise it tries again " +
+             "next time.")]
+    [SerializeField] private Vector2 spawnClearArea = new Vector2(1.6f, 0.3f);
+
     private BoxCollider2D roadZone;
+
+    private readonly List<Collider2D> clearCheckResults =
+        new List<Collider2D>();
     private Coroutine spawnRoutine;
     private Coroutine cameraRoutine;
     private bool cameraInArea;
@@ -174,6 +182,10 @@ public class RoadVehicleSpawner : MonoBehaviour
     }
 
     
+    private bool IsHorizontal =>
+        direction == VehicleController.MoveDirection.Left ||
+        direction == VehicleController.MoveDirection.Right;
+
     private void SpawnVehicle()
     {
         GameObject prefab = PickVehicle();
@@ -190,6 +202,8 @@ public class RoadVehicleSpawner : MonoBehaviour
 
         float padding = Mathf.Max(0f, spawnPadding);
 
+        // Always in the middle of the lane, just outside the camera on the
+        // side the cars come from.
         Vector2 spawnPosition = bounds.center;
 
         switch (direction)
@@ -200,11 +214,6 @@ public class RoadVehicleSpawner : MonoBehaviour
                     bounds.min.x,
                     bounds.max.x
                 );
-
-                spawnPosition.y = Random.Range(
-                    bounds.min.y,
-                    bounds.max.y
-                );
                 break;
 
             case VehicleController.MoveDirection.Left:
@@ -213,19 +222,9 @@ public class RoadVehicleSpawner : MonoBehaviour
                     bounds.min.x,
                     bounds.max.x
                 );
-
-                spawnPosition.y = Random.Range(
-                    bounds.min.y,
-                    bounds.max.y
-                );
                 break;
 
             case VehicleController.MoveDirection.Up:
-                spawnPosition.x = Random.Range(
-                    bounds.min.x,
-                    bounds.max.x
-                );
-
                 spawnPosition.y = Mathf.Clamp(
                     cameraCenter.y - halfHeight - padding,
                     bounds.min.y,
@@ -234,11 +233,6 @@ public class RoadVehicleSpawner : MonoBehaviour
                 break;
 
             case VehicleController.MoveDirection.Down:
-                spawnPosition.x = Random.Range(
-                    bounds.min.x,
-                    bounds.max.x
-                );
-
                 spawnPosition.y = Mathf.Clamp(
                     cameraCenter.y + halfHeight + padding,
                     bounds.min.y,
@@ -246,6 +240,9 @@ public class RoadVehicleSpawner : MonoBehaviour
                 );
                 break;
         }
+
+        if (!IsSpotClear(spawnPosition))
+            return;
 
         GameObject spawned = Instantiate(
             prefab,
@@ -263,6 +260,31 @@ public class RoadVehicleSpawner : MonoBehaviour
         spawnedVehicles.Add(spawned);
     }
 
+    // No car (or player) in the way where a new car would appear.
+    private bool IsSpotClear(Vector2 center)
+    {
+        Vector2 size = IsHorizontal
+            ? spawnClearArea
+            : new Vector2(spawnClearArea.y, spawnClearArea.x);
+
+        ContactFilter2D filter = new ContactFilter2D();
+        filter.useTriggers = true;
+
+        clearCheckResults.Clear();
+        Physics2D.OverlapBox(center, size, 0f, filter, clearCheckResults);
+
+        foreach (Collider2D hit in clearCheckResults)
+        {
+            if (hit == null)
+                continue;
+
+            if (hit.GetComponentInParent<VehicleController>() != null ||
+                hit.GetComponentInParent<PlayerHealth>() != null)
+                return false;
+        }
+
+        return true;
+    }
 
     private void UpdateVehicles()
     {

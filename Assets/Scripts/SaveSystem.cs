@@ -30,12 +30,17 @@ public static class SaveSystem
         }
     }
 
-    public static void Save(RunData data)
+    // runInProgress: true while a run is under way, so a crash mid-run
+    // can be counted as a loss on the next launch.
+    public static void Save(RunData data, bool runInProgress = false)
     {
         if (data == null)
             return;
 
-        string json = JsonUtility.ToJson(data.CreateSaveData(), true);
+        RunData.SaveData save = data.CreateSaveData();
+        save.runInProgress = runInProgress;
+
+        string json = JsonUtility.ToJson(save, true);
 
         try
         {
@@ -62,8 +67,11 @@ public static class SaveSystem
 
     // Applies the save to the data. Returns false if there's no save, or
     // it can't be read (the data is then left as it was).
-    public static bool Load(RunData data)
+    // runWasInProgress: the game closed mid-run without a normal exit.
+    public static bool Load(RunData data, out bool runWasInProgress)
     {
+        runWasInProgress = false;
+
         if (data == null)
             return false;
 
@@ -90,6 +98,7 @@ public static class SaveSystem
                 return false;
 
             data.ApplySaveData(save);
+            runWasInProgress = save.runInProgress;
             return true;
         }
         catch (Exception e)

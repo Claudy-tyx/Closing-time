@@ -90,7 +90,16 @@ public class RunManager : MonoBehaviour
     {
         // Start from a clean slate, then apply the save if there is one.
         runData.ResetAllProgress();
-        SaveSystem.Load(runData);
+        SaveSystem.Load(runData, out bool runWasInProgress);
+
+        // The game closed mid-run without a normal exit (a crash or a
+        // force-close). Leaving a run counts as giving up, so count it
+        // as a loss now. Its trash bag was never saved, so it's lost.
+        if (runWasInProgress)
+        {
+            runData.RecordFailedRun();
+            SaveProgress();
+        }
 
         // Refill hearts etc. using the loaded upgrades.
         runData.StartNewRun();
@@ -99,7 +108,10 @@ public class RunManager : MonoBehaviour
     public void SaveProgress()
     {
         saveRequested = false;
-        SaveSystem.Save(runData);
+
+        // The save remembers whether a run is under way, so a crash
+        // mid-run can still be counted as a loss on the next launch.
+        SaveSystem.Save(runData, IsRunActive);
     }
 
     private void HandleDataChanged()
@@ -118,8 +130,21 @@ public class RunManager : MonoBehaviour
 
     private void OnApplicationQuit()
     {
-        if (Instance == this && runData != null)
+        if (Instance != this || runData == null)
+            return;
+
+        // Closing the game mid-run counts as giving up: the run ends as
+        // a loss exactly like dying (the trash bag is cashed in, +1
+        // failed run). EndRun saves.
+        if (IsRunActive)
+        {
+            RecordFailedRun();
+            EndRun();
+        }
+        else
+        {
             SaveProgress();
+        }
     }
 
     private void OnApplicationPause(bool paused)
@@ -143,11 +168,12 @@ public class RunManager : MonoBehaviour
         LastRunTrashBonus = 0;
         LastRunTrashTotal = 0;
 
-        // Save before the run, so everything from the Pub (and this run
-        // counting as started) is kept even if the game is closed mid-run.
+        IsRunActive = true;
+
+        // Save now, so everything from the Pub is kept, and the save
+        // knows a run is under way if the game closes before it ends.
         SaveProgress();
 
-        IsRunActive = true;
         OnNewRunStarted?.Invoke();
     }
 

@@ -164,6 +164,11 @@ public class RunData : ScriptableObject
 
         public float playthroughTime;
         public bool playthroughFinished;
+
+        // A run was under way when this was saved. If the game is next
+        // launched with this still set, it closed mid-run (crash or
+        // force-close), and that run is counted as a loss.
+        public bool runInProgress;
     }
 
     public SaveData CreateSaveData()

@@ -115931,7 +115931,7 @@ PrefabInstance:
     - target: {fileID: 4593460464363169723, guid: 164a9ab14aa35453fafddb0706879b7a, type: 3}
       propertyPath: trafficLight
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 1862083177}
     - target: {fileID: 5591987019151343469, guid: 164a9ab14aa35453fafddb0706879b7a, type: 3}
       propertyPath: m_Layer
       value: 6
@@ -115979,7 +115979,7 @@ PrefabInstance:
     - target: {fileID: 8574800227768134136, guid: 164a9ab14aa35453fafddb0706879b7a, type: 3}
       propertyPath: trafficLight
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 1862083177}
     - target: {fileID: 8773992440064851115, guid: 164a9ab14aa35453fafddb0706879b7a, type: 3}
       propertyPath: m_Layer
       value: 6
@@ -180327,6 +180327,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 01893e62d9eb54f44a08a9dd01c1ec12, type: 3}
+--- !u!114 &1862083177 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 9069299551667234391, guid: 0887ec7481a5a47e1b503cb614c013b5, type: 3}
+  m_PrefabInstance: {fileID: 1862083174}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d1cfea05edf34de4a130391428cad80, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrafficLightController
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

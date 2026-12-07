@@ -59,7 +59,37 @@ public class VehicleController : MonoBehaviour
     public MoveDirection CurrentDirection => moveDirection;
     public Vector2 ForwardDirection => movementVector;
 
+    public bool IsHorizontal =>
+        moveDirection == MoveDirection.Left ||
+        moveDirection == MoveDirection.Right;
+
+    // True while the car is stopped (red light, queue, giving way).
+    // Stopped cars are solid and don't hurt the player.
     public bool IsWaitingInQueue { get; private set; }
+
+    // How fast the car drove in the last physics step.
+    public float CurrentSpeed { get; private set; }
+
+    // TRAFFIC
+
+    // The car this one is waiting for (null when it's driving, or waiting
+    // at a red light).
+    public VehicleController WaitingFor { get; private set; }
+
+    // Waiting only for a car crossing its path, so it can drive on if
+    // traffic gets stuck in a loop.
+    private bool givingWay;
+
+    // A unique number per car, used to pick which car goes first when
+    // traffic is stuck.
+    private static int nextTrafficId;
+    private int trafficId;
+
+    // Whether another car's body is right in front of this one.
+    public bool Sees(VehicleController other)
+    {
+        return frontSensor != null && frontSensor.Detects(other);
+    }
 
     private void Awake()
     {
@@ -80,6 +110,8 @@ public class VehicleController : MonoBehaviour
 
         if (rb != null)
             movingConstraints = rb.constraints;
+
+        trafficId = ++nextTrafficId;
 
         if (solidWhenStopped)
             CreateStoppedBlocker();
@@ -123,21 +155,66 @@ public class VehicleController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        bool queuedCarAhead =
-            frontSensor != null &&
-            frontSensor.HasQueuedVehicleAhead;
+        float speed = moveSpeed;
+        VehicleController blocker = null;
+        bool onlyGivingWay = false;
 
-        IsWaitingInQueue = stoppedAtCrossing || queuedCarAhead;
+        if (stoppedAtCrossing)
+        {
+            speed = 0f;
+        }
+        else if (frontSensor != null)
+        {
+            speed = frontSensor.GetAllowedSpeed(
+                moveSpeed,
+                out blocker,
+                out onlyGivingWay
+            );
+        }
+
+        WaitingFor = speed <= 0f ? blocker : null;
+        givingWay = speed <= 0f && onlyGivingWay;
+
+        // Cars waiting on each other in a loop would wait forever: one of
+        // them drives on.
+        if (givingWay && ShouldBreakWaitingLoop())
+        {
+            speed = moveSpeed;
+            WaitingFor = null;
+            givingWay = false;
+        }
+
+        IsWaitingInQueue = speed <= 0f;
+        CurrentSpeed = Mathf.Max(0f, speed);
 
         SetBlocking(IsWaitingInQueue);
 
-        if (IsWaitingInQueue)
+        rb.linearVelocity = movementVector * CurrentSpeed;
+    }
+
+    // Follows who-is-waiting-for-whom. If it leads back to this car, the
+    // cars are stuck. Every car in the loop works out the same winner (the
+    // one with the lowest ID among those only giving way), and only the
+    // winner drives on.
+    private bool ShouldBreakWaitingLoop()
+    {
+        int myId = trafficId;
+        int lowestId = myId;
+
+        VehicleController current = WaitingFor;
+
+        for (int i = 0; i < 32 && current != null; i++)
         {
-            rb.linearVelocity = Vector2.zero;
-            return;
+            if (current == this)
+                return lowestId == myId;
+
+            if (current.givingWay)
+                lowestId = Mathf.Min(lowestId, current.trafficId);
+
+            current = current.WaitingFor;
         }
 
-        rb.linearVelocity = movementVector * moveSpeed;
+        return false;
     }
 
     private void UpdateDirectionalColliders()
@@ -276,6 +353,7 @@ public class VehicleController : MonoBehaviour
     public void StopAtCrossing()
     {
         stoppedAtCrossing = true;
+        CurrentSpeed = 0f;
         rb.linearVelocity = Vector2.zero;
     }
 
