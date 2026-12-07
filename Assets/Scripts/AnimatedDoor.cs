@@ -39,6 +39,12 @@ public class AnimatedDoor : MonoBehaviour
 
         playerNearby = nearby;
 
+        // When the scene unloads (e.g. walking into a building), Unity
+        // reports the player "leaving" as objects switch off. The door
+        // can't animate then, and doesn't need to.
+        if (!isActiveAndEnabled)
+            return;
+
         if (routine != null)
             StopCoroutine(routine);
 
