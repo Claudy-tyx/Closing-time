@@ -116,7 +116,10 @@ public class UpgradeRowUI : MonoBehaviour
 
         UpdateLevelDisplay(level, maxLevel);
 
-        costText.text = cost < 0 ? "OWNED" : $"{cost}";
+        // "coins" is smaller so the price fits beside the Buy button.
+        costText.text = cost < 0
+            ? "OWNED"
+            : $"{cost}<size=60%> coins</size>";
 
         upgradeButton.interactable =
             cost >= 0 && data.Coins >= cost;

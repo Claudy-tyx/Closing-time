@@ -47,9 +47,14 @@ MonoBehaviour:
   totalRunsStarted: 0
   totalFailedRuns: 0
   totalCoinsCollected: 0
+  introductionCompleted: 0
   firstUpgradeTutorialCompleted: 0
+  coinUpgradeTutorialCompleted: 0
   thirdFailureRewardClaimed: 0
   fifthFailureRewardClaimed: 0
   pubMapUnlocked: 0
+  homeLocationRevealed: 0
   lastDamageCause: 0
   accumulatedPlaythroughTime: 0
+  consumedItemIds: []
+  searchedTrashCanIds: []

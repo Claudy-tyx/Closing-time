@@ -111,7 +111,7 @@ public class PlayerStatsUI : MonoBehaviour
             distanceText.text = $"{data.DistanceAvailable} m";
 
         if (coinsText != null)
-            coinsText.text = $"{data.Coins}";
+            coinsText.text = $"{data.Coins}<size=60%> coins</size>";
 
         foreach (UpgradeRowUI row in upgradeRows)
         {

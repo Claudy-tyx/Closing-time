@@ -203,7 +203,17 @@ public class RunManager : MonoBehaviour
         LastRunTrashTotal =
             converted + LastRunTrashBonus;
 
+        if (LastRunTrashTotal > 0)
+            PlayCoinRewardSound();
+
         SaveProgress();
+    }
+
+    // The "coins received" sound (on this object, set up in the Pub).
+    private static void PlayCoinRewardSound()
+    {
+        if (CoinRewardSFX.Instance != null)
+            CoinRewardSFX.Instance.PlayReward();
     }
 
     public void RecordFailedRun()
@@ -243,14 +253,23 @@ public class RunManager : MonoBehaviour
         runData?.CompleteFirstUpgradeTutorial();
     }
 
+    // The bartender's coin gifts.
     public void ClaimThirdFailureReward()
     {
-        runData?.ClaimThirdFailureReward();
+        if (runData == null || runData.ThirdFailureRewardClaimed)
+            return;
+
+        runData.ClaimThirdFailureReward();
+        PlayCoinRewardSound();
     }
 
     public void ClaimFifthFailureReward()
     {
-        runData?.ClaimFifthFailureReward();
+        if (runData == null || runData.FifthFailureRewardClaimed)
+            return;
+
+        runData.ClaimFifthFailureReward();
+        PlayCoinRewardSound();
     }
 
     public void UnlockPubMap()

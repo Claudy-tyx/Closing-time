@@ -41,8 +41,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BlurStrength: 0.0680006
-    - _ClearRadius: 1.4954101
+    - _BlurStrength: 0.09629983
+    - _ClearRadius: 1.4934996
     - _EnableExternalAlpha: 0
     - _Feather: 0.25
     - _ZWrite: 0
