@@ -187,6 +187,13 @@ public class PlayerController : MonoBehaviour
     private PlayerSpeechBubble playerSpeechBubble;
     private bool hasShownTopSpeedWarning;
 
+    // The velocity the player was last moved with, before any collision
+    // slowed them down. Used to tell real impacts from simply touching
+    // something (walls here, NPCs in NPCBumpReaction).
+    private Vector2 lastMoveVelocity;
+
+    public Vector2 MoveVelocity => lastMoveVelocity;
+
     private Vector2 movement;
     private Vector2 previousPosition;
     private RunData runData;
@@ -921,6 +928,7 @@ public class PlayerController : MonoBehaviour
             isFallingSkid = false;
 
             rb.linearVelocity = Vector2.zero;
+            lastMoveVelocity = Vector2.zero;
             previousPosition = rb.position;
             return;
         }
@@ -991,6 +999,7 @@ public class PlayerController : MonoBehaviour
             lastMoveVelocity = Vector2.zero;
             continuousMoveTimer = 0f;
             rb.linearVelocity = Vector2.zero;
+            lastMoveVelocity = Vector2.zero;
             return;
         }
 
