@@ -36,7 +36,13 @@ public class TrashCanInteractable : InteractableObject
     [SerializeField, Range(0f, 1f)] private float rummageVolume = 0.8f;
     [SerializeField] private AudioMixerGroup sfxMixerGroup;
 
+    [Header("Messages")]
+    [Tooltip("How long the 'Found ...' message stays above the player, in seconds.")]
+    [SerializeField] private float foundMessageDuration = 3.5f;
+
     private bool searched;
+    private float searchedTime = float.NegativeInfinity;
+    private string canId;
     private PlayerSpeechBubble speechBubble;
 
     private void Start()
@@ -48,14 +54,40 @@ public class TrashCanInteractable : InteractableObject
             trashCanRenderer = GetComponent<SpriteRenderer>();
 
         speechBubble =
-            FindAnyObjectByType<PlayerSpeechBubble>();
+            FindFirstObjectByType<PlayerSpeechBubble>();
+
+        // Stay empty if this can was already searched this run,
+        // even though the city scene has been reloaded since.
+        canId = BuildCanId();
+
+        if (runData != null && runData.HasSearchedTrashCan(canId))
+        {
+            searched = true;
+            UpdateSearchedVisuals();
+        }
+    }
+
+    // Identifies this can by its scene and position, so the ID is the
+    // same every time the scene loads without any setup per can.
+    private string BuildCanId()
+    {
+        Vector3 position = transform.position;
+
+        return $"{gameObject.scene.name}:" +
+            $"{Mathf.RoundToInt(position.x * 100f)}," +
+            $"{Mathf.RoundToInt(position.y * 100f)}";
     }
 
     protected override void Interact()
     {
         if (searched)
         {
-            ShowNotification("It's empty...");
+            // Ignore quick extra clicks (e.g. a double-click) so they
+            // don't replace the result message while it's still showing.
+            if (Time.time - searchedTime < foundMessageDuration)
+                return;
+
+            ShowNotification("Already searched");
             return;
         }
 
@@ -66,6 +98,8 @@ public class TrashCanInteractable : InteractableObject
         }
 
         searched = true;
+        searchedTime = Time.time;
+        runData.MarkTrashCanSearched(canId);
         UpdateSearchedVisuals();
 
         if (rummageClip != null)
@@ -133,14 +167,22 @@ public class TrashCanInteractable : InteractableObject
             item.coinValue
         );
 
-        string message = $"Found {item.itemName}!";
+        // Finds are only paid out when the run ends, so say so.
+        string message =
+            $"Found {item.itemName}!\n" +
+            $"+{item.coinValue} coins at run end";
 
         if (speechBubble == null)
             speechBubble =
-                FindAnyObjectByType<PlayerSpeechBubble>();
+                FindFirstObjectByType<PlayerSpeechBubble>();
 
         if (speechBubble != null)
-            speechBubble.ShowNotification(message, item.itemSprite);
+            speechBubble.ShowNotification(
+                message,
+                item.itemSprite,
+                foundMessageDuration,
+                true
+            );
         else
             Debug.Log(message);
     }
@@ -163,7 +205,7 @@ public class TrashCanInteractable : InteractableObject
         if (speechBubble == null)
         {
             speechBubble =
-                FindAnyObjectByType<PlayerSpeechBubble>();
+                FindFirstObjectByType<PlayerSpeechBubble>();
         }
 
         if (speechBubble != null)

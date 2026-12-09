@@ -7,10 +7,6 @@ public class PuddleHazard : MonoBehaviour
     [Header("Visual Variations")]
     [SerializeField] private Sprite[] puddleSprites;
 
-    [Header("Slip Settings")]
-    [SerializeField] private float slipDuration = 0.8f;
-    [SerializeField] private float slipSpeed = 7f;
-
     private SpriteRenderer spriteRenderer;
 
     private void Awake()
@@ -27,27 +23,13 @@ public class PuddleHazard : MonoBehaviour
         }
     }
 
-    
+    // How the slip feels is tuned on the player's PlayerSlip component,
+    // so every puddle behaves the same.
     private void OnTriggerEnter2D(Collider2D other)
     {
-        Debug.Log(
-            $"[PUDDLE] Trigger entered by: {other.name}"
-        );
+        PlayerSlip player = other.GetComponentInParent<PlayerSlip>();
 
-        PlayerSlip player =
-            other.GetComponentInParent<PlayerSlip>();
-
-        if (player == null)
-        {
-            Debug.LogWarning(
-                "[PUDDLE] PlayerSlip component not found!"
-            );
-            return;
-        }
-
-        Debug.Log("[PUDDLE] PlayerSlip found!");
-
-        player.TrySlip(slipDuration, slipSpeed);
+        if (player != null)
+            player.TrySlip();
     }
-
 }

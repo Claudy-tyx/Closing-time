@@ -54,7 +54,9 @@ public class MinimapColliderRenderer : MonoBehaviour
     private void BuildMarkers()
     {
         BoxCollider2D[] colliders =
-            FindObjectsByType<BoxCollider2D>();
+            FindObjectsByType<BoxCollider2D>(
+                FindObjectsSortMode.None
+            );
 
         foreach (BoxCollider2D box in colliders)
         {
@@ -96,7 +98,7 @@ public class MinimapColliderRenderer : MonoBehaviour
 
         // Sorting Layer (must exist in Unity)
         sr.sortingLayerName = "MinimapLayer";
-        sr.sortingOrder = sortingOrder;
+        sr.sortingOrder = 1000;
 
         markers.Add(box, marker.transform);
 

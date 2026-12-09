@@ -9,10 +9,14 @@ public class VehicleBodyDamage : MonoBehaviour
     [Header("References")]
     [SerializeField] private BoxCollider2D bodyCollider;
 
+    private VehicleController vehicle;
+
     private void Awake()
     {
         if (bodyCollider == null)
             bodyCollider = GetComponent<BoxCollider2D>();
+
+        vehicle = GetComponentInParent<VehicleController>();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -40,10 +44,28 @@ public class VehicleBodyDamage : MonoBehaviour
             !RunManager.Instance.IsRunActive)
             return;
 
+        // Stopped cars (e.g. waiting at a red light) don't hurt.
+        if (vehicle != null && vehicle.IsWaitingInQueue)
+            return;
+
         // Damage only when the BODY collider overlaps the player.
         if (!bodyCollider.IsTouching(other))
             return;
 
-        health.TakeDamage(heartDamage, DamageCause.Car);
+        if (!health.TryTakeDamage(heartDamage, DamageCause.Car))
+            return;
+
+        PlayerController playerController =
+            other.GetComponentInParent<PlayerController>();
+
+        if (playerController != null)
+        {
+            Vector2 hitDirection =
+                vehicle != null && vehicle.ForwardDirection.sqrMagnitude > 0.01f
+                    ? vehicle.ForwardDirection.normalized
+                    : (Vector2)(playerController.transform.position - transform.position).normalized;
+
+            playerController.TriggerImpactFall(hitDirection);
+        }
     }
 }

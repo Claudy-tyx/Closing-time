@@ -17,6 +17,9 @@ public class NPCBumpReaction : MonoBehaviour
     [SerializeField] private int heartDamage = 1;
     [SerializeField] private float damageCooldown = 1.5f;
 
+    [Tooltip("The player only loses a heart if they walk into the NPC at least this fast. Gentler contact, or the NPC walking into the player, still makes the NPC react.")]
+    [SerializeField] private float minDamageSpeed = 0.5f;
+
     [Header("Knockback")]
     [SerializeField] private float knockbackDistance = 0.3f;
     [SerializeField] private float knockbackDuration = 0.12f;
@@ -74,7 +77,7 @@ public class NPCBumpReaction : MonoBehaviour
         PlayerHealth playerHealth =
             other.GetComponentInParent<PlayerHealth>();
 
-        if (playerHealth != null)
+        if (playerHealth != null && PlayerWalkedIntoNpc(other))
         {
             playerHealth.TakeDamage(
                 heartDamage,
@@ -85,6 +88,34 @@ public class NPCBumpReaction : MonoBehaviour
         bumpRoutine = StartCoroutine(
             KnockbackAndReturn(other.transform.position)
         );
+    }
+
+    // True if the player was walking towards this NPC at walking pace,
+    // rather than standing still or being walked into.
+    private bool PlayerWalkedIntoNpc(Collider2D player)
+    {
+        PlayerController controller =
+            player.GetComponentInParent<PlayerController>();
+
+        // Can't tell how the player was moving: keep the old behaviour.
+        if (controller == null)
+            return true;
+
+        Vector2 playerPosition = player.attachedRigidbody != null
+            ? player.attachedRigidbody.position
+            : (Vector2)player.transform.position;
+
+        Vector2 toNpc = rb.position - playerPosition;
+
+        if (toNpc.sqrMagnitude < 0.0001f)
+            return controller.MoveVelocity.magnitude >= minDamageSpeed;
+
+        float speedTowardsNpc = Vector2.Dot(
+            controller.MoveVelocity,
+            toNpc.normalized
+        );
+
+        return speedTowardsNpc >= minDamageSpeed;
     }
 
     private IEnumerator KnockbackAndReturn(Vector3 playerPosition)

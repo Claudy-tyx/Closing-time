@@ -8,7 +8,7 @@ public class PlayerAnimationController : MonoBehaviour
     [SerializeField] private Animator animator;
 
     [Header("Movement")]
-    [SerializeField] private float movementThreshold = 0.1f;
+    [SerializeField] private float movementThreshold = 0.025f;
 
     [Header("Animation Playback Speed")]
     [Tooltip("Animation playback speed multiplier in Section 1 (step-by-step staggering walking).")]
@@ -21,7 +21,7 @@ public class PlayerAnimationController : MonoBehaviour
     [SerializeField] private float section2MaxAnimSpeed = 2.2f;
 
     [Tooltip("Extra speed multiplier applied when sprinting.")]
-    [SerializeField] private float sprintAnimMultiplier = 1.25f;
+    [SerializeField] private float sprintAnimMultiplier = 1.45f;
 
     [Tooltip("Animation playback speed multiplier when counter-braking (rapid catching steps).")]
     [SerializeField] private float brakingAnimSpeed = 1.85f;
@@ -92,14 +92,15 @@ public class PlayerAnimationController : MonoBehaviour
             return;
 
         Vector2 velocity = rb.linearVelocity;
-        Vector2 input = playerController != null ? playerController.MovementInput : Vector2.zero;
+        bool isLocked = playerController != null && playerController.IsMovementLocked;
+        Vector2 input = !isLocked && playerController != null ? playerController.MovementInput : Vector2.zero;
 
-        bool hasInput = input.sqrMagnitude > 0.01f;
+        bool hasInput = !isLocked && input.sqrMagnitude > 0.01f;
         float speedSqr = velocity.sqrMagnitude;
         bool hasVelocity = speedSqr > movementThreshold * movementThreshold;
 
         bool isTurnaroundPausing = playerController != null && playerController.IsTurnaroundPausing;
-        bool isMoving = !isTurnaroundPausing && (hasInput || hasVelocity);
+        bool isMoving = !isLocked && !isTurnaroundPausing && (hasInput || hasVelocity);
 
         if (playerStun != null && playerStun.IsStunned)
             isMoving = false;
@@ -159,10 +160,36 @@ public class PlayerAnimationController : MonoBehaviour
         {
             float targetSpeed = section1AnimSpeed;
 
+            float speed = velocity.magnitude;
+            float walkRefSpeed = Mathf.Max(0.05f, playerController.CurrentBaseSpeed);
+
             if (isReverseBraking || playerController.IsCounterBraking)
             {
                 // Rapid catching steps when braking to bleed off momentum
-                targetSpeed = brakingAnimSpeed;
+                float brakeRatio = Mathf.Clamp01(speed / (walkRefSpeed * 0.75f));
+                targetSpeed = Mathf.Lerp(section1AnimSpeed * 0.45f, brakingAnimSpeed, brakeRatio);
+            }
+            else if (!hasInput)
+            {
+                if (speed >= walkRefSpeed)
+                {
+                    if (!playerController.IsInFirstSection)
+                    {
+                        float lean = playerController.LeanProgress;
+                        float threshold = playerController.TransitionLeanThreshold;
+                        float section2Ratio = Mathf.Clamp01((lean - threshold) / Mathf.Max(0.01f, 1.0f - threshold));
+                        targetSpeed = Mathf.Lerp(section2StartAnimSpeed, section2MaxAnimSpeed, section2Ratio);
+                    }
+                    else
+                    {
+                        targetSpeed = section1AnimSpeed;
+                    }
+                }
+                else
+                {
+                    float speedRatio = Mathf.Clamp01(speed / walkRefSpeed);
+                    targetSpeed = Mathf.Lerp(0.3f, section1AnimSpeed, Mathf.Pow(speedRatio, 0.7f));
+                }
             }
             else if (!playerController.IsInFirstSection)
             {

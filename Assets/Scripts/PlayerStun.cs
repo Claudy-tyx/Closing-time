@@ -30,7 +30,11 @@ public class PlayerStun : MonoBehaviour
 
     public void ApplyStun()
     {
-        if (runData == null && RunManager.Instance != null)
+        if (RunManager.Instance == null ||
+            !RunManager.Instance.IsRunActive)
+            return;
+
+        if (runData == null)
             runData = RunManager.Instance.Data;
 
         int recoveryLevel = 0;

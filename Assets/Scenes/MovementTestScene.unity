@@ -1614,7 +1614,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
       propertyPath: preFallLeanMaxAngle
-      value: 8
+      value: 12.2
       objectReference: {fileID: 0}
     - target: {fileID: 3391729606403950166, guid: b7be5f46479ff46ec8760dc2a6a0abad, type: 3}
       propertyPath: section2Acceleration

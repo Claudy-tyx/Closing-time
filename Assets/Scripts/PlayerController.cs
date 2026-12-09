@@ -68,10 +68,10 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float transitionLeanThreshold = 0.5f;
 
     [Tooltip("Strength of the irregular organic sway during Section 1.")]
-    [SerializeField] private float section1SwayStrength = 0.16f;
+    [SerializeField] private float section1SwayStrength = 0.14f;
 
     [Tooltip("Strength of the organic sway during Section 2 runaway tipping.")]
-    [SerializeField] private float section2SwayStrength = 0.22f;
+    [SerializeField] private float section2SwayStrength = 0.18f;
 
     [Tooltip("Whether to enable sway in Section 2 (runaway tipping). Disabled by default per user request, but toggleable.")]
     [SerializeField] private bool enableSection2Sway = false;
@@ -84,6 +84,12 @@ public class PlayerController : MonoBehaviour
 
     [Tooltip("Maximum consecutive sways allowed in one direction (Left or Right) before forcing the opposite side.")]
     [SerializeField] private int maxConsecutiveSwaysSameDirection = 3;
+
+    [Tooltip("Sway reduction per Balance upgrade level (0.25 = 25% less sway per level).")]
+    [SerializeField] private float swayReductionPerLevel = 0.25f;
+
+    [Tooltip("Extra stopping control (faster deceleration) and top-speed balance duration gained per Balance upgrade level.")]
+    [SerializeField] private float momentumBonusPerBalanceLevel = 0.18f;
 
     [Header("Step-by-Step Cadence (Section 1)")]
     [Tooltip("Enable step-by-step push/plant velocity modulation in Section 1 (making steps feel discrete rather than a continuous fluid glide).")]
@@ -129,6 +135,15 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Duration after skidding stops where the character is completely immobile and unable to move.")]
     [SerializeField] private float postSkidImmobileDuration = 0.65f;
 
+    [Tooltip("Push speed applied when knocked down by a moving vehicle or fast obstacle.")]
+    [SerializeField] private float impactPushSpeed = 1.65f;
+
+    [Tooltip("Minimum obstacle speed required for solid collisions to knock the player over.")]
+    [SerializeField] private float minFastObstacleSpeed = 2.5f;
+
+    [Tooltip("Duration (seconds) of the collapse animation when running out of consciousness (fainting).")]
+    [SerializeField] private float faintFallDuration = 0.6f;
+
     [Tooltip("When true, diagonal falls (NE, NW, SE, SW) use Horizontal fall settings & side-fall animation instead of Up/Down.")]
     [SerializeField] private bool useHorizontalFallOnDiagonals = true;
 
@@ -148,7 +163,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private Transform spriteTransform;
 
     [Header("Sprint")]
-    [SerializeField] private float sprintMultiplier = 1.25f;
+    [SerializeField] private float sprintMultiplier = 1.55f;
     [SerializeField] private float staminaDrainPerSecond = 25f;
     [SerializeField] private float staminaRegenPerSecond = 15f;
     [SerializeField] private float staminaRegenDelay = 1f;
@@ -157,16 +172,20 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float metresPerUnityUnit = 10f;
     [SerializeField] private float maxMovementPerPhysicsStep = 1f;
 
-    [Header("Wall Collision")]
+    [Header("Wall Bump SFX")]
     [SerializeField] private LayerMask wallLayers;
     [SerializeField] private float wallBumpCooldown = 0.5f;
-    [SerializeField] private float wallBumpDirectionThreshold = 0.5f;
+
+    [Tooltip("Slowest the player can walk into a wall and still make a bump sound.")]
+    [SerializeField] private float minWallBumpSpeed = 0.5f;
 
     private Rigidbody2D rb;
     private PlayerStun playerStun;
     private PlayerSlip playerSlip;
     private PlayerHealth playerHealth;
     private PlayerSFX playerSFX;
+    private PlayerSpeechBubble playerSpeechBubble;
+    private bool hasShownTopSpeedWarning;
 
     private Vector2 movement;
     private Vector2 previousPosition;
@@ -175,6 +194,7 @@ public class PlayerController : MonoBehaviour
     private float lastSprintTime = float.NegativeInfinity;
 
     private Vector2 currentVelocity;
+    private Vector2 lastMoveVelocity;
     private float continuousMoveTimer;
     private bool isFallingSkid;
     private float fallSkidTimer;
@@ -183,9 +203,13 @@ public class PlayerController : MonoBehaviour
     private Vector2 skidVelocity;
     private float nextWallBumpTime;
     private bool movementLocked;
+    private bool wasSlipping;
+    private float blockedMoveTimer;
 
-    // Post-Skid Recovery State
+    // Post-Skid Recovery & Faint State
     private float postSkidTimer;
+    private bool isFainting;
+    private float faintTimer;
 
     // Top Speed Sustain State
     private float currentTopSpeedTimer;
@@ -212,6 +236,12 @@ public class PlayerController : MonoBehaviour
 
     public bool IsSprinting { get; private set; }
     public bool IsFallingSkid => isFallingSkid;
+    public Vector2 FallDirection => skidInitialVelocity;
+    public bool IsFainting => isFainting;
+    public float FaintProgress =>
+        faintFallDuration > 0.01f
+            ? Mathf.Clamp01(faintTimer / faintFallDuration)
+            : 1f;
     public float ContinuousMoveTimer => continuousMoveTimer;
     public float TimeToMaxSpeed
     {
@@ -220,6 +250,16 @@ public class PlayerController : MonoBehaviour
     }
     public float BaseMoveSpeed => moveSpeed;
     public float MaxSpeedMultiplier => maxSpeedMultiplier;
+    public float CurrentBaseSpeed
+    {
+        get
+        {
+            int speedLevel = runData != null
+                ? runData.GetDistanceLevel(DistanceUpgrade.Speed)
+                : 0;
+            return (moveSpeed + speedLevel * speedBonusPerLevel) * masterSpeedScale;
+        }
+    }
     public bool IsMovementLocked => movementLocked;
 
     public float MasterSpeedScale
@@ -359,9 +399,20 @@ public class PlayerController : MonoBehaviour
         set => maxTopSpeedDuration = Mathf.Max(0.1f, value);
     }
 
+    public float EffectiveMaxTopSpeedDuration
+    {
+        get
+        {
+            int balanceLevel = runData != null
+                ? runData.GetDistanceLevel(DistanceUpgrade.Balance)
+                : 0;
+            return maxTopSpeedDuration * (1f + balanceLevel * momentumBonusPerBalanceLevel);
+        }
+    }
+
     public float CurrentTopSpeedTimer => currentTopSpeedTimer;
     public bool IsAtTopSpeed => currentTopSpeedTimer > 0f;
-    public float TopSpeedTimeRemaining => Mathf.Max(0f, maxTopSpeedDuration - currentTopSpeedTimer);
+    public float TopSpeedTimeRemaining => Mathf.Max(0f, EffectiveMaxTopSpeedDuration - currentTopSpeedTimer);
 
     // Two-Phase Lean System Properties
     public float TransitionLeanThreshold
@@ -416,6 +467,7 @@ public class PlayerController : MonoBehaviour
         set => turnSpeedLeewayReduction = Mathf.Clamp(value, 0f, 0.6f);
     }
     public Vector2 CurrentVelocity => currentVelocity;
+    public Vector2 MoveVelocity => lastMoveVelocity;
 
     // Step-by-Step Cadence Properties
     public bool EnableStepPulse
@@ -457,6 +509,7 @@ public class PlayerController : MonoBehaviour
         playerSlip = GetComponent<PlayerSlip>();
         playerSFX = GetComponent<PlayerSFX>();
         playerHealth = GetComponent<PlayerHealth>();
+        playerSpeechBubble = GetComponentInChildren<PlayerSpeechBubble>(true);
 
         currentSwayPulseDuration = Random.Range(minSwayPulseDuration, maxSwayPulseDuration);
         currentSwayDirection = Random.value < 0.5f ? -1 : 1;
@@ -486,6 +539,10 @@ public class PlayerController : MonoBehaviour
     public void ClearFallAndRecovery()
     {
         isFallingSkid = false;
+        isFainting = false;
+        faintTimer = 0f;
+        wasSlipping = false;
+        blockedMoveTimer = 0f;
         isCounterBraking = false;
         turnaroundPauseTimer = 0f;
         postSkidTimer = 0f;
@@ -494,6 +551,7 @@ public class PlayerController : MonoBehaviour
         currentPreFallLeanAngle = 0f;
         currentPreFallShrink = 0f;
         currentVelocity = Vector2.zero;
+        lastMoveVelocity = Vector2.zero;
         currentSwayPulseTimer = 0f;
         consecutiveSwaysInCurrentDirection = 1;
 
@@ -542,7 +600,12 @@ public class PlayerController : MonoBehaviour
             movement = Vector2.zero;
             sprintHeld = false;
             IsSprinting = false;
+            isCounterBraking = false;
+            turnaroundPauseTimer = 0f;
+            wasSlipping = false;
+            blockedMoveTimer = 0f;
             currentVelocity = Vector2.zero;
+            lastMoveVelocity = Vector2.zero;
             continuousMoveTimer = 0f;
             currentTopSpeedTimer = 0f;
             isFallingSkid = false;
@@ -551,6 +614,55 @@ public class PlayerController : MonoBehaviour
 
             if (rb != null)
                 rb.linearVelocity = Vector2.zero;
+        }
+    }
+
+    /// <summary>
+    /// Starts the consciousness-loss faint collapse (half fall-over without getting back up).
+    /// If already lying on or falling to the floor, continues seamlessly or stays down instead of re-falling.
+    /// </summary>
+    public void TriggerFaint()
+    {
+        float initialProgress = 0f;
+
+        if (postSkidTimer > 0f)
+        {
+            // During early recovery the character is still on the floor; stay down instead of re-falling.
+            initialProgress = PostSkidProgress < 0.6f ? 1f : 1f - PostSkidProgress;
+        }
+        else if (isFallingSkid)
+        {
+            // Continue from current fall-down progress (or stay down if already landed).
+            initialProgress = FallSkidProgress >= 0.75f ? 1f : FallSkidProgress;
+        }
+        else if (playerSlip != null && playerSlip.IsSlipping)
+        {
+            float slipProg = playerSlip.SlipProgress;
+            if (slipProg <= 0.75f)
+            {
+                initialProgress = slipProg >= 0.4f ? 1f : Mathf.Clamp01(slipProg / 0.55f);
+            }
+            else
+            {
+                initialProgress = Mathf.Clamp01((1f - slipProg) / 0.25f);
+            }
+        }
+
+        isFainting = true;
+        faintTimer = Mathf.Clamp01(initialProgress) * Mathf.Max(0.01f, faintFallDuration);
+        SetMovementLocked(true);
+
+        if (playerSlip != null)
+            playerSlip.ClearSlip();
+
+        if (playerStun != null)
+            playerStun.ClearStun();
+
+        if (spriteTransform != null)
+        {
+            spriteTransform.localRotation = Quaternion.identity;
+            if (hasCapturedBaseSpriteScale)
+                spriteTransform.localScale = baseSpriteScale;
         }
     }
 
@@ -570,6 +682,23 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (isFainting)
+        {
+            faintTimer = Mathf.Min(faintFallDuration, faintTimer + Time.unscaledDeltaTime);
+            movement = Vector2.zero;
+            sprintHeld = false;
+            isCounterBraking = false;
+            return;
+        }
+
+        if (movementLocked)
+        {
+            movement = Vector2.zero;
+            sprintHeld = false;
+            isCounterBraking = false;
+            return;
+        }
+
         Vector2 kbMovement = Vector2.zero;
         bool kbSprint = false;
 
@@ -632,7 +761,7 @@ public class PlayerController : MonoBehaviour
             hasCapturedBaseSpriteScale = true;
         }
 
-        if (isFallingSkid || postSkidTimer > 0f)
+        if (isFallingSkid || postSkidTimer > 0f || isFainting || (playerSlip != null && playerSlip.IsSlipping))
         {
             currentPreFallLeanAngle = 0f;
             currentPreFallShrink = 0f;
@@ -642,6 +771,7 @@ public class PlayerController : MonoBehaviour
 
         bool blocked =
             !enablePreFallLean ||
+            (RunManager.Instance != null && !IsRunActive()) ||
             movementLocked ||
             isCounterBraking ||
             turnaroundPauseTimer > 0f ||
@@ -714,14 +844,15 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void OnCollisionStay2D(Collision2D collision)
+    // Plays the bump sound when the player walks into a wall, but not
+    // while they stand pressed against it.
+    private void OnCollisionEnter2D(Collision2D collision)
     {
-        if ((wallLayers.value & (1 << collision.gameObject.layer)) == 0)
+        // Only play during an active run.
+        if (!IsRunActive())
             return;
 
-        if (movement.sqrMagnitude < 0.01f && currentVelocity.sqrMagnitude < 0.1f)
-            return;
-
+        // Ignore collisions while slipping or stunned.
         if (playerSlip != null && playerSlip.IsSlipping)
             return;
 
@@ -731,21 +862,40 @@ public class PlayerController : MonoBehaviour
         if (isFallingSkid)
             return;
 
+        // Knock over in obstacle travel direction if hit by a fast-moving solid obstacle.
+        if (collision.rigidbody != null &&
+            collision.rigidbody.linearVelocity.sqrMagnitude >= minFastObstacleSpeed * minFastObstacleSpeed &&
+            (playerHealth == null || !playerHealth.IsInvulnerable))
+        {
+            TriggerImpactFall(collision.rigidbody.linearVelocity.normalized);
+            return;
+        }
+
+        // Ignore non-wall layers for wall bump SFX.
+        if ((wallLayers.value & (1 << collision.gameObject.layer)) == 0)
+            return;
+
+        // Prevent sound spam while colliding.
         if (Time.time < nextWallBumpTime)
             return;
 
-        Vector2 checkDir = movement.sqrMagnitude > 0.01f ? movement : currentVelocity.normalized;
-        foreach (ContactPoint2D contact in collision.contacts)
+        // Only a real impact counts: the player must have been moving
+        // into the wall at walking pace or faster.
+        for (int i = 0; i < collision.contactCount; i++)
         {
-            float pushAmount = Vector2.Dot(checkDir, -contact.normal);
-            if (pushAmount < wallBumpDirectionThreshold)
+            ContactPoint2D contact = collision.GetContact(i);
+
+            float speedIntoWall = Vector2.Dot(
+                lastMoveVelocity,
+                -contact.normal
+            );
+
+            if (speedIntoWall < minWallBumpSpeed)
                 continue;
 
             if (playerSFX != null)
                 playerSFX.PlayWallBump();
 
-            // Wall bump disrupts sustained unicycle momentum
-            continuousMoveTimer = 0f;
             nextWallBumpTime = Time.time + wallBumpCooldown;
             break;
         }
@@ -763,7 +913,10 @@ public class PlayerController : MonoBehaviour
             IsSprinting = false;
             isCounterBraking = false;
             turnaroundPauseTimer = 0f;
+            wasSlipping = false;
+            blockedMoveTimer = 0f;
             currentVelocity = Vector2.zero;
+            lastMoveVelocity = Vector2.zero;
             continuousMoveTimer = 0f;
             isFallingSkid = false;
 
@@ -777,9 +930,15 @@ public class PlayerController : MonoBehaviour
         // Distance stat tracking
         Vector2 currentPosition = rb.position;
         float movedUnits = Vector2.Distance(previousPosition, currentPosition);
+        float actualStepSpeed = movedUnits / Mathf.Max(0.0001f, Time.fixedDeltaTime);
         previousPosition = currentPosition;
 
-        if (runData != null && runActive &&
+        // Walking inside buildings doesn't earn distance.
+        bool insideBuilding =
+            SceneTransitionManager.Instance != null &&
+            SceneTransitionManager.Instance.IsInsideInterior;
+
+        if (runData != null && runActive && !insideBuilding &&
             (movement.sqrMagnitude > 0f || rb.linearVelocity.sqrMagnitude > 0.01f) &&
             movedUnits > 0f && movedUnits <= maxMovementPerPhysicsStep)
         {
@@ -804,12 +963,14 @@ public class PlayerController : MonoBehaviour
 
             skidVelocity = skidInitialVelocity * speedFactor;
             rb.linearVelocity = skidVelocity;
+            lastMoveVelocity = skidVelocity;
 
             if (fallSkidTimer <= 0f)
             {
                 isFallingSkid = false;
                 skidVelocity = Vector2.zero;
                 rb.linearVelocity = Vector2.zero;
+                lastMoveVelocity = Vector2.zero;
                 postSkidTimer = postSkidImmobileDuration;
 
                 if (playerStun != null)
@@ -827,32 +988,7 @@ public class PlayerController : MonoBehaviour
             IsSprinting = false;
             RegenerateStamina(runActive);
             currentVelocity = Vector2.zero;
-            continuousMoveTimer = 0f;
-            rb.linearVelocity = Vector2.zero;
-            return;
-        }
-
-        // Puddle slip override
-        if (playerSlip != null && playerSlip.IsSlipping)
-        {
-            isCounterBraking = false;
-            turnaroundPauseTimer = 0f;
-            IsSprinting = false;
-            RegenerateStamina(runActive);
-            currentVelocity = playerSlip.SlipVelocity;
-            continuousMoveTimer = 0f;
-            rb.linearVelocity = playerSlip.SlipVelocity;
-            return;
-        }
-
-        // Recovery stun override
-        if (playerStun != null && playerStun.IsStunned)
-        {
-            isCounterBraking = false;
-            turnaroundPauseTimer = 0f;
-            IsSprinting = false;
-            RegenerateStamina(runActive);
-            currentVelocity = Vector2.zero;
+            lastMoveVelocity = Vector2.zero;
             continuousMoveTimer = 0f;
             rb.linearVelocity = Vector2.zero;
             return;
@@ -866,9 +1002,58 @@ public class PlayerController : MonoBehaviour
         float currentBaseSpeed = (moveSpeed + speedLevel * speedBonusPerLevel) * masterSpeedScale;
         float currentMaxSpeed = currentBaseSpeed * maxSpeedMultiplier;
 
-        // Sprinting
+        // Puddle slipping overrides player movement. The player's
+        // steering fades back in towards the end of the slide.
+        if (runActive &&
+            playerSlip != null &&
+            playerSlip.IsSlipping)
+        {
+            wasSlipping = true;
+            blockedMoveTimer = 0f;
+            isCounterBraking = false;
+            turnaroundPauseTimer = 0f;
+            IsSprinting = false;
+            RegenerateStamina(runActive);
+            rb.linearVelocity =
+                playerSlip.SlipVelocity +
+                movement * currentBaseSpeed * playerSlip.ControlBlend;
+            currentVelocity = rb.linearVelocity;
+            lastMoveVelocity = rb.linearVelocity;
+            continuousMoveTimer = 0f;
+            return;
+        }
+
+        if (wasSlipping)
+        {
+            wasSlipping = false;
+            isCounterBraking = false;
+            turnaroundPauseTimer = 0f;
+            currentStepTimer = 0f;
+            // Align post-slip velocity with active input so leftover slide momentum
+            // never triggers a counter-braking turnaround pause right after recovering.
+            currentVelocity = movement.sqrMagnitude > 0.01f
+                ? movement.normalized * Mathf.Max(currentVelocity.magnitude, currentBaseSpeed * 0.75f)
+                : Vector2.zero;
+        }
+
+        // Recovery stun override
+        if (playerStun != null && playerStun.IsStunned)
+        {
+            isCounterBraking = false;
+            turnaroundPauseTimer = 0f;
+            IsSprinting = false;
+            RegenerateStamina(runActive);
+            currentVelocity = Vector2.zero;
+            lastMoveVelocity = Vector2.zero;
+            continuousMoveTimer = 0f;
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        // Sprinting (active runs or standalone scenes without RunManager)
+        bool canUseRunMechanics = RunManager.Instance == null || runActive;
         bool hasSprintCapability = runData == null || (runData.SprintUnlocked && runData.CurrentSprintStamina > 0f);
-        IsSprinting = sprintHeld && movement.sqrMagnitude > 0f && hasSprintCapability && turnaroundPauseTimer <= 0f;
+        IsSprinting = canUseRunMechanics && sprintHeld && movement.sqrMagnitude > 0f && hasSprintCapability && turnaroundPauseTimer <= 0f;
 
         if (IsSprinting && runData != null)
         {
@@ -883,6 +1068,14 @@ public class PlayerController : MonoBehaviour
         {
             RegenerateStamina(runActive);
         }
+
+        // Unicycle momentum & sway scaling from Balance upgrade level
+        int balanceLevel = runData != null
+            ? runData.GetDistanceLevel(DistanceUpgrade.Balance)
+            : 0;
+        float balanceMomentumMultiplier = 1f + balanceLevel * momentumBonusPerBalanceLevel;
+        float balanceSwayMultiplier = Mathf.Clamp01(1f - balanceLevel * swayReductionPerLevel);
+        float effectiveMaxTopSpeedDuration = maxTopSpeedDuration * balanceMomentumMultiplier;
 
         // =======================================================
         // UNICYCLE PHYSICS ENGINE
@@ -910,6 +1103,7 @@ public class PlayerController : MonoBehaviour
                     currentStepTimer = 0f;
                     timeSinceLastMoveInput = 0f;
                     currentVelocity = Vector2.zero;
+                    lastMoveVelocity = Vector2.zero;
                     rb.linearVelocity = Vector2.zero;
 
                     if (turnaroundPauseTimer > 0f)
@@ -931,6 +1125,7 @@ public class PlayerController : MonoBehaviour
                     preBrakeDirection = currentVelocity / speed;
 
                 isCounterBraking = true;
+                blockedMoveTimer = 0f;
                 continuousMoveTimer = 0f;
                 currentTopSpeedTimer = 0f;
                 currentSwayPulseTimer = 0f;
@@ -940,7 +1135,7 @@ public class PlayerController : MonoBehaviour
                 currentVelocity = Vector2.MoveTowards(
                     currentVelocity,
                     Vector2.zero,
-                    brakingDeceleration * masterSpeedScale * Time.fixedDeltaTime
+                    brakingDeceleration * masterSpeedScale * balanceMomentumMultiplier * Time.fixedDeltaTime
                 );
 
                 if (currentVelocity.sqrMagnitude < 0.0001f)
@@ -951,6 +1146,7 @@ public class PlayerController : MonoBehaviour
                 }
 
                 rb.linearVelocity = currentVelocity;
+                lastMoveVelocity = currentVelocity;
                 return;
             }
 
@@ -964,33 +1160,60 @@ public class PlayerController : MonoBehaviour
                 ? Mathf.Clamp01((0.92f - alignDot) / 0.92f)
                 : 0f;
 
+            // Detect when the character is pinned stationary (e.g. pushing against a wall or counter):
+            // do not build runaway momentum or wipe out if not actually moving.
+            if (actualStepSpeed < Mathf.Max(0.08f, currentBaseSpeed * 0.2f))
+                blockedMoveTimer += Time.fixedDeltaTime;
+            else
+                blockedMoveTimer = 0f;
+
+            bool isPhysicallyBlocked = blockedMoveTimer > 0.08f;
+
             // FORWARD / STEERING CONE:
             // Continuously accelerating straight builds runaway lean; turning slows buildup and bleeds excess lean.
-            float timerMultiplier = IsSprinting ? 1.4f : 1.0f;
-            float turnLeanRate = Mathf.Lerp(1.0f, -turnLeanBleedRate, turnIntensity);
-            continuousMoveTimer = Mathf.Clamp(
-                continuousMoveTimer + Time.fixedDeltaTime * timerMultiplier * turnLeanRate,
-                0f,
-                timeToMaxSpeed
-            );
+            if (isPhysicallyBlocked)
+            {
+                continuousMoveTimer = Mathf.Max(0f, continuousMoveTimer - Time.fixedDeltaTime * 1.5f);
+            }
+            else
+            {
+                float timerMultiplier = IsSprinting ? 1.4f : 1.0f;
+                float turnLeanRate = Mathf.Lerp(1.0f, -turnLeanBleedRate, turnIntensity);
+                continuousMoveTimer = Mathf.Clamp(
+                    continuousMoveTimer + Time.fixedDeltaTime * timerMultiplier * turnLeanRate,
+                    0f,
+                    timeToMaxSpeed
+                );
+            }
+
+            // Sprint increases both normal speed and the runaway max speed before falling
+            float effectiveBaseSpeed = IsSprinting ? currentBaseSpeed * sprintMultiplier : currentBaseSpeed;
+            float effectiveMaxSpeed = IsSprinting ? currentMaxSpeed * sprintMultiplier : currentMaxSpeed;
 
             float progress = LeanProgress;
             float expFactor = Mathf.Pow(progress, speedExponent);
-            float currentTargetSpeed = Mathf.Lerp(currentBaseSpeed, currentMaxSpeed, expFactor);
-
-            if (IsSprinting)
-                currentTargetSpeed *= sprintMultiplier;
+            float currentTargetSpeed = Mathf.Lerp(effectiveBaseSpeed, effectiveMaxSpeed, expFactor);
 
             // Turning speed leeway: ease speed down slightly when carving a turn
             currentTargetSpeed *= 1.0f - (turnSpeedLeewayReduction * turnIntensity);
 
             // Tipping point check: sustain max runaway speed while driving relatively straight before falling
             bool isTurningSignificantly = turnIntensity > 0.15f;
-            if (!isTurningSignificantly && (progress >= 1f || currentTargetSpeed >= currentMaxSpeed * 0.98f))
+            if (canUseRunMechanics && !isPhysicallyBlocked && !isTurningSignificantly && (progress >= 1f || currentTargetSpeed >= effectiveMaxSpeed * 0.98f))
             {
                 currentTopSpeedTimer += Time.fixedDeltaTime;
 
-                if (currentTopSpeedTimer >= maxTopSpeedDuration)
+                if (!hasShownTopSpeedWarning &&
+                    playerSpeechBubble != null &&
+                    RunManager.Instance != null &&
+                    RunManager.Instance.IsRunActive &&
+                    RunManager.Instance.TotalFailedRuns == 0)
+                {
+                    hasShownTopSpeedWarning = true;
+                    playerSpeechBubble.ShowNotification("Too fast! Brake or turn before falling!", null, 3f, true);
+                }
+
+                if (currentTopSpeedTimer >= effectiveMaxTopSpeedDuration)
                 {
                     Vector2 fallDir = currentVelocity.sqrMagnitude > 0.1f
                         ? currentVelocity.normalized
@@ -1006,71 +1229,71 @@ public class PlayerController : MonoBehaviour
                 currentTopSpeedTimer = Mathf.Max(0f, currentTopSpeedTimer - Time.fixedDeltaTime * topSpeedDecayRate);
             }
 
-                // Two-Phase Organic Sway:
+                // Two-Phase Organic Sway (scaled by Balance upgrade level during runs):
                 Vector2 targetDir = movement;
-                bool shouldSway = IsInFirstSection || enableSection2Sway;
+                bool shouldSway = canUseRunMechanics && balanceSwayMultiplier > 0.001f && (IsInFirstSection || enableSection2Sway);
                 if (shouldSway)
                 {
-                // Inconsistent frequency sway with max 3 consecutive sways in one direction
-                currentSwayPulseTimer += Time.fixedDeltaTime;
-                if (currentSwayPulseTimer >= currentSwayPulseDuration)
-                {
-                    currentSwayPulseTimer = 0f;
-                    currentSwayPulseDuration = Random.Range(minSwayPulseDuration, maxSwayPulseDuration);
+                    // Inconsistent frequency sway with max 3 consecutive sways in one direction
+                    currentSwayPulseTimer += Time.fixedDeltaTime;
+                    if (currentSwayPulseTimer >= currentSwayPulseDuration)
+                    {
+                        currentSwayPulseTimer = 0f;
+                        currentSwayPulseDuration = Random.Range(minSwayPulseDuration, maxSwayPulseDuration);
 
-                    // If 3 consecutive sways in the same direction, MUST switch to opposite direction
-                    if (consecutiveSwaysInCurrentDirection >= maxConsecutiveSwaysSameDirection)
-                    {
-                        currentSwayDirection = -currentSwayDirection;
-                        consecutiveSwaysInCurrentDirection = 1;
-                    }
-                    else
-                    {
-                        // 50% chance to switch or repeat same direction
-                        bool switchDirection = Random.value < 0.5f;
-                        if (switchDirection)
+                        // If 3 consecutive sways in the same direction, MUST switch to opposite direction
+                        if (consecutiveSwaysInCurrentDirection >= maxConsecutiveSwaysSameDirection)
                         {
                             currentSwayDirection = -currentSwayDirection;
                             consecutiveSwaysInCurrentDirection = 1;
                         }
                         else
                         {
-                            consecutiveSwaysInCurrentDirection++;
+                            // 50% chance to switch or repeat same direction
+                            bool switchDirection = Random.value < 0.5f;
+                            if (switchDirection)
+                            {
+                                currentSwayDirection = -currentSwayDirection;
+                                consecutiveSwaysInCurrentDirection = 1;
+                            }
+                            else
+                            {
+                                consecutiveSwaysInCurrentDirection++;
+                            }
                         }
                     }
-                }
 
-                // Smooth half-sine pulse: 0 -> peak -> 0
-                float pulseProgress = Mathf.Clamp01(currentSwayPulseTimer / Mathf.Max(0.01f, currentSwayPulseDuration));
-                float pulseCurve = Mathf.Sin(pulseProgress * Mathf.PI);
+                    // Smooth half-sine pulse: 0 -> peak -> 0
+                    float pulseProgress = Mathf.Clamp01(currentSwayPulseTimer / Mathf.Max(0.01f, currentSwayPulseDuration));
+                    float pulseCurve = Mathf.Sin(pulseProgress * Mathf.PI);
 
-                // Sway strength in Section 1 vs Section 2
-                float currentSwayStrength = IsInFirstSection
-                    ? section1SwayStrength
-                    : section2SwayStrength;
+                    // Sway strength in Section 1 vs Section 2, reduced by Balance upgrade
+                    float currentSwayStrength = (IsInFirstSection
+                        ? section1SwayStrength
+                        : section2SwayStrength) * balanceSwayMultiplier;
 
-                Vector2 perp = new Vector2(-movement.y, movement.x);
-                Vector2 swayOffset = perp * (pulseCurve * currentSwayDirection * currentSwayStrength);
+                    Vector2 perp = new Vector2(-movement.y, movement.x);
+                    Vector2 swayOffset = perp * (pulseCurve * currentSwayDirection * currentSwayStrength);
 
                     targetDir = (movement + swayOffset).normalized;
                 }
                 else
                 {
-                    // Section 2 without sway: straight runaway momentum (0 sway)
+                    // Section 2 without sway or fully balanced: straight runaway momentum (0 sway)
                     targetDir = movement;
                     currentSwayPulseTimer = 0f;
                 }
 
-                // Symmetrical acceleration:
-                // Section 1 acceleration matches brakingDeceleration (same rate speeding up as slowing down)
-                // Section 2 uses section2Acceleration for runaway responsiveness
+                // Symmetrical acceleration (scaled by sprintMultiplier when sprinting):
                 float currentAccel = (IsInFirstSection ? section1Acceleration : section2Acceleration) * masterSpeedScale;
+                if (IsSprinting)
+                    currentAccel *= sprintMultiplier;
 
                 // Speed-dependent angular steering:
                 // At low speeds: tight turn rate (sharp, responsive redirection).
                 // At high speeds: turn rate decreases, producing a wide sweeping curve when turning 90°.
                 float currentSpeed = currentVelocity.magnitude;
-                float speedRatio = Mathf.Clamp01(currentSpeed / Mathf.Max(0.1f, currentMaxSpeed));
+                float speedRatio = Mathf.Clamp01(currentSpeed / Mathf.Max(0.1f, effectiveMaxSpeed));
                 float currentTurnRateDeg = Mathf.Lerp(lowSpeedTurnRate, highSpeedTurnRate, speedRatio) * masterSpeedScale;
 
                 Vector2 steeringHeading;
@@ -1144,11 +1367,13 @@ public class PlayerController : MonoBehaviour
                 timeSinceLastMoveInput = 0f;
                 currentVelocity = steeringHeading.normalized * newSpeed;
                 rb.linearVelocity = currentVelocity * stepMultiplier;
+                lastMoveVelocity = rb.linearVelocity;
         }
         else
         {
             isCounterBraking = false;
             turnaroundPauseTimer = 0f;
+            blockedMoveTimer = 0f;
             // COASTING (Keys released):
             // Glide forward with unicycle inertia
             timeSinceLastMoveInput += Time.fixedDeltaTime;
@@ -1162,10 +1387,13 @@ public class PlayerController : MonoBehaviour
                 currentStepTimer = 0f;
             }
 
+            float effectiveCoastingDecel = coastingDeceleration * masterSpeedScale * balanceMomentumMultiplier;
+            float effectiveMomentumDecay = momentumDecayRate * balanceMomentumMultiplier;
+
             currentVelocity = Vector2.MoveTowards(
                 currentVelocity,
                 Vector2.zero,
-                coastingDeceleration * masterSpeedScale * Time.fixedDeltaTime
+                effectiveCoastingDecel * Time.fixedDeltaTime
             );
 
             if (currentVelocity.sqrMagnitude < 0.0001f)
@@ -1175,14 +1403,37 @@ public class PlayerController : MonoBehaviour
 
             continuousMoveTimer = Mathf.Max(
                 0f,
-                continuousMoveTimer - Time.fixedDeltaTime * momentumDecayRate
+                continuousMoveTimer - Time.fixedDeltaTime * effectiveMomentumDecay
             );
 
             rb.linearVelocity = currentVelocity;
+            lastMoveVelocity = currentVelocity;
         }
     }
 
+    /// <summary>
+    /// Knocks the player into the directional fall + recovery animation with a brief push
+    /// in the colliding vehicle or obstacle's travel direction.
+    /// </summary>
+    public void TriggerImpactFall(Vector2 hitDirection, float pushSpeed = -1f)
+    {
+        if (movementLocked || isFallingSkid)
+            return;
+
+        float speed = pushSpeed > 0f ? pushSpeed : impactPushSpeed;
+        StartFallAndSkid(hitDirection, speed, applyDirectionalSkidMultiplier: false, dealSelfDamage: false);
+    }
+
     private void TriggerFallAndSkid(float entrySpeed, Vector2 direction)
+    {
+        StartFallAndSkid(direction, entrySpeed, applyDirectionalSkidMultiplier: true, dealSelfDamage: true);
+    }
+
+    private void StartFallAndSkid(
+        Vector2 direction,
+        float entrySpeed,
+        bool applyDirectionalSkidMultiplier,
+        bool dealSelfDamage)
     {
         if (isFallingSkid)
             return;
@@ -1220,13 +1471,19 @@ public class PlayerController : MonoBehaviour
             dirDuration = downFallSkidDuration;
         }
 
+        float finalSpeed = applyDirectionalSkidMultiplier ? entrySpeed * dirMultiplier : entrySpeed;
+
         isFallingSkid = true;
         activeFallSkidDuration = Mathf.Max(0.1f, dirDuration);
         fallSkidTimer = activeFallSkidDuration;
 
-        skidInitialVelocity = skidDir * (entrySpeed * dirMultiplier);
+        skidInitialVelocity = skidDir * finalSpeed;
         skidVelocity = skidInitialVelocity;
         currentVelocity = Vector2.zero;
+        lastMoveVelocity = skidVelocity;
+        if (rb != null)
+            rb.linearVelocity = skidVelocity;
+
         currentPreFallLeanAngle = 0f;
         currentPreFallShrink = 0f;
         if (spriteTransform != null)
@@ -1235,6 +1492,7 @@ public class PlayerController : MonoBehaviour
             if (hasCapturedBaseSpriteScale)
                 spriteTransform.localScale = baseSpriteScale;
         }
+        isCounterBraking = false;
         turnaroundPauseTimer = 0f;
         continuousMoveTimer = 0f;
         currentTopSpeedTimer = 0f;
@@ -1242,22 +1500,25 @@ public class PlayerController : MonoBehaviour
         currentSwayPulseTimer = 0f;
         currentStepTimer = 0f;
 
-        // Deal damage from unicycle wipeout
-        if (playerHealth != null)
+        if (dealSelfDamage)
         {
-            playerHealth.TakeDamage(fallDamage, DamageCause.Environmental);
-        }
+            // Deal damage from unicycle wipeout
+            if (playerHealth != null)
+            {
+                playerHealth.TakeDamage(fallDamage, DamageCause.Environmental);
+            }
 
-        // Play wipeout skid sound
-        if (playerSFX != null)
-        {
-            playerSFX.PlaySlip();
-        }
+            // Play wipeout skid sound
+            if (playerSFX != null)
+            {
+                playerSFX.PlaySlip();
+            }
 
-        Debug.Log(
-            $"[UNICYCLE] Player wiped out at max speed {entrySpeed:F1} m/s! " +
-            $"Skidding for {activeFallSkidDuration:F2}s (mult: {dirMultiplier:F2}x)."
-        );
+            Debug.Log(
+                $"[UNICYCLE] Player wiped out at max speed {entrySpeed:F1} m/s! " +
+                $"Skidding for {activeFallSkidDuration:F2}s (mult: {dirMultiplier:F2}x)."
+            );
+        }
     }
 
     private void RegenerateStamina(bool runActive)

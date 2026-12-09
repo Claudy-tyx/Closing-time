@@ -31,6 +31,8 @@ public class TestArea8DirSpriteController : MonoBehaviour
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Animator originalAnimator;
     [SerializeField] private PlayerController playerController;
+    [SerializeField] private PlayerStun playerStun;
+    [SerializeField] private PlayerSlip playerSlip;
     [SerializeField] private Rigidbody2D rb;
 
     [Header("Animation Settings")]
@@ -41,13 +43,21 @@ public class TestArea8DirSpriteController : MonoBehaviour
     [SerializeField] private float maxRunawayFps = 24f;
 
     [Tooltip("Frames-per-second multiplier when sprinting.")]
-    [SerializeField] private float sprintFpsMultiplier = 1.25f;
+    [SerializeField] private float sprintFpsMultiplier = 1.45f;
 
     [Tooltip("Frames-per-second when counter-braking (rapid catching steps to bleed momentum).")]
     [SerializeField] private float brakingQuickStepFps = 20f;
 
+    [Tooltip("Minimum frames-per-second while coasting down to a stop.")]
+    [SerializeField] private float minCoastingFps = 3.5f;
+
     [Header("8-Directional Sprite Sets")]
     [SerializeField] private DirectionData[] directions = new DirectionData[8];
+
+    [Header("Over-Speed Exclamation Warning")]
+    [SerializeField] private bool showSpeedWarningExclamation = true;
+    [SerializeField] private Vector2 warningWorldOffset = new Vector2(0f, 0.07f);
+    [SerializeField] private float warningBaseScale = 1.0f;
 
     [Header("Fall & Recovery Sprites")]
     [Tooltip("16-frame side fall + get-up sheet facing East (automatically mirrored for West).")]
@@ -68,6 +78,9 @@ public class TestArea8DirSpriteController : MonoBehaviour
     private bool baseFlipX;
     private Vector3 baseSpriteLocalPosition = Vector3.zero;
     private Vector3 baseSpriteLocalScale = Vector3.one;
+    private float stationaryTimer;
+    private SpriteRenderer exclamationRenderer;
+    private Sprite exclamationSprite;
 
     public bool IsOverrideActive
     {
@@ -126,12 +139,166 @@ public class TestArea8DirSpriteController : MonoBehaviour
         {
             spriteRenderer.sprite = originalSpriteBeforeOverride;
         }
+
+        if (exclamationRenderer != null)
+        {
+            exclamationRenderer.enabled = false;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        UpdateSpeedWarningExclamation();
+    }
+
+    private void UpdateSpeedWarningExclamation()
+    {
+        if (!showSpeedWarningExclamation ||
+            !isOverrideActive ||
+            playerController == null ||
+            spriteRenderer == null)
+        {
+            if (exclamationRenderer != null)
+                exclamationRenderer.enabled = false;
+            return;
+        }
+
+        bool runActive = RunManager.Instance == null || RunManager.Instance.IsRunActive;
+        bool blockedState =
+            !runActive ||
+            playerController.IsMovementLocked ||
+            playerController.IsFainting ||
+            playerController.IsFallingSkid ||
+            playerController.IsPostSkidImmobile ||
+            (playerStun != null && playerStun.IsStunned) ||
+            (playerSlip != null && playerSlip.IsSlipping);
+
+        if (blockedState || playerController.IsInFirstSection)
+        {
+            if (exclamationRenderer != null)
+                exclamationRenderer.enabled = false;
+            return;
+        }
+
+        EnsureExclamationRenderer();
+        if (exclamationRenderer == null)
+            return;
+
+        exclamationRenderer.enabled = true;
+
+        float lean = playerController.LeanProgress;
+        float thresh = playerController.TransitionLeanThreshold;
+        float sec2Ratio = Mathf.Clamp01((lean - thresh) / Mathf.Max(0.01f, 1f - thresh));
+
+        bool atTopSpeed = playerController.IsAtTopSpeed;
+        float scaleBoost = 1f + sec2Ratio * 0.25f;
+        float xShake = 0f;
+        float yBob = Mathf.Sin(Time.time * 10f) * 0.01f;
+
+        if (atTopSpeed)
+        {
+            float flash = 0.5f + 0.5f * Mathf.Sin(Time.time * 24f);
+            exclamationRenderer.color = Color.Lerp(new Color(1f, 0.55f, 0.1f, 1f), new Color(1f, 0.15f, 0.15f, 1f), flash);
+            scaleBoost += 0.22f + flash * 0.14f;
+            xShake = Mathf.Sin(Time.time * 48f) * 0.014f;
+            yBob = Mathf.Sin(Time.time * 18f) * 0.016f;
+        }
+        else
+        {
+            exclamationRenderer.color = Color.Lerp(new Color(1f, 0.9f, 0.25f, 1f), new Color(1f, 0.45f, 0.1f, 1f), sec2Ratio);
+        }
+
+        Bounds b = spriteRenderer.bounds;
+        float worldX = b.center.x + warningWorldOffset.x + xShake;
+        float worldY = b.max.y + warningWorldOffset.y + yBob;
+        exclamationRenderer.transform.position = new Vector3(worldX, worldY, spriteRenderer.transform.position.z);
+        exclamationRenderer.transform.localScale = Vector3.one * (warningBaseScale * scaleBoost);
+    }
+
+    private void EnsureExclamationRenderer()
+    {
+        if (exclamationRenderer != null)
+            return;
+
+        Transform existing = transform.Find("SpeedWarningExclamation");
+        if (existing != null)
+        {
+            exclamationRenderer = existing.GetComponent<SpriteRenderer>();
+        }
+
+        if (exclamationRenderer == null)
+        {
+            GameObject indicatorObj = new GameObject("SpeedWarningExclamation");
+            indicatorObj.transform.SetParent(transform, false);
+            exclamationRenderer = indicatorObj.AddComponent<SpriteRenderer>();
+        }
+
+        if (exclamationSprite == null)
+        {
+            exclamationSprite = CreateExclamationSprite();
+        }
+
+        exclamationRenderer.sprite = exclamationSprite;
+        exclamationRenderer.sortingLayerName = "EffectsFront";
+        exclamationRenderer.sortingOrder = 25;
+        exclamationRenderer.enabled = false;
+    }
+
+    private static Sprite CreateExclamationSprite()
+    {
+        // Crisp 7x15 pixel-art '!' with a 1px dark outline and white inner pixels (tinted at runtime).
+        string[] rows = new string[]
+        {
+            "..OOO..",
+            ".OWWWO.",
+            ".OWWWO.",
+            ".OWWWO.",
+            ".OWWWO.",
+            "..OWO..",
+            "..OWO..",
+            "..OWO..",
+            "...O...",
+            ".......",
+            "..OOO..",
+            ".OWWWO.",
+            ".OWWWO.",
+            "..OOO..",
+            "......."
+        };
+
+        int w = 7;
+        int h = rows.Length;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        for (int y = 0; y < h; y++)
+        {
+            string row = rows[h - 1 - y];
+            for (int x = 0; x < w; x++)
+            {
+                char c = row[x];
+                Color col = c == 'W'
+                    ? Color.white
+                    : (c == 'O' ? new Color(0.1f, 0.05f, 0.05f, 1f) : Color.clear);
+                tex.SetPixel(x, y, col);
+            }
+        }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 100f);
     }
 
     private void ResolveReferences()
     {
         if (playerController == null)
             playerController = GetComponent<PlayerController>();
+
+        if (playerStun == null)
+            playerStun = GetComponent<PlayerStun>();
+
+        if (playerSlip == null)
+            playerSlip = GetComponent<PlayerSlip>();
 
         if (rb == null)
             rb = GetComponent<Rigidbody2D>();
@@ -307,36 +474,63 @@ public class TestArea8DirSpriteController : MonoBehaviour
 
         Vector2 velocity = rb != null ? rb.linearVelocity : Vector2.zero;
         Vector2 input = playerController != null ? playerController.MovementInput : Vector2.zero;
+        bool isFainting = playerController != null && playerController.IsFainting;
+        bool isLocked = playerController != null && playerController.IsMovementLocked;
 
-        bool hasInput = input.sqrMagnitude > 0.01f;
+        bool hasInput = !isLocked && !isFainting && input.sqrMagnitude > 0.01f;
         float speedSqr = velocity.sqrMagnitude;
-        bool hasVelocity = speedSqr > 0.04f;
+        bool hasVelocity = speedSqr > 0.000625f;
+        bool hasAnyMotion = speedSqr > 0.000625f;
+
+        if (hasAnyMotion)
+            stationaryTimer = 0f;
+        else
+            stationaryTimer += Time.deltaTime;
 
         bool isTurnaroundPausing = playerController != null && playerController.IsTurnaroundPausing;
 
-        // Is moving: active if keys are held, or still coasting with speed (paused stationary during 180 turnaround beat)
-        bool isMoving = !isTurnaroundPausing && (hasInput || hasVelocity);
+        // Is moving: active when actually walking or initiating motion, never when locked or pinned stationary
+        bool isMoving = !isFainting && !isLocked && !isTurnaroundPausing && (hasVelocity || (hasInput && stationaryTimer <= 0.08f));
 
-        // Freeze animation when stunned, slipping, or immobile after skid
-        PlayerStun stun = GetComponent<PlayerStun>();
-        if (stun != null && stun.IsStunned) isMoving = false;
-
-        PlayerSlip slip = GetComponent<PlayerSlip>();
-        if (slip != null && slip.IsSlipping) isMoving = false;
-
+        // Freeze normal walk animation when stunned, slipping, or immobile after skid
+        if (playerStun != null && playerStun.IsStunned) isMoving = false;
+        if (playerSlip != null && playerSlip.IsSlipping) isMoving = false;
         if (playerController != null && playerController.IsPostSkidImmobile) isMoving = false;
 
         // Reverse braking: active input clearly opposes velocity (speed > 0.03 units/s)
-        bool isReverseBraking = !isTurnaroundPausing && hasInput && speedSqr > 0.001f && Vector2.Dot(input, velocity) < -0.05f;
+        bool isReverseBraking = !isFainting && !isLocked && !isTurnaroundPausing && hasInput && speedSqr > 0.001f && Vector2.Dot(input, velocity) < -0.05f;
 
         // Determine facing direction:
         // Use intentional movement input (WASD / Phone tilt) so that physical sway wobble
         // NEVER causes diagonal animations to trigger when moving forward, back, left, or right!
-        if (playerController != null && playerController.IsFallingSkid && speedSqr > 0.05f)
+        if (isFainting)
         {
-            // Wipeout skid: face the direction of the physical slide
-            currentDirection = ResolveDirectionFromInput(velocity, currentDirection);
+            // Faint collapse: face N, E, S, or W in the direction the character was facing
+            currentDirection = ResolveCardinal4(currentDirection, Vector2.zero);
+            isMoving = false;
+        }
+        else if (playerController != null && playerController.IsFallingSkid)
+        {
+            // Fall skid / vehicle knockback: face cardinal N, E, S, or W in travel/hit direction
+            Vector2 fallDir = playerController.FallDirection.sqrMagnitude > 0.01f
+                ? playerController.FallDirection
+                : velocity;
+            if (fallDir.sqrMagnitude > 0.01f)
+            {
+                currentDirection = ResolveCardinal4(ResolveDirectionFromInput(fallDir, currentDirection), fallDir);
+            }
             isMoving = true;
+        }
+        else if (playerSlip != null && playerSlip.IsSlipping)
+        {
+            // Puddle slip fall: face cardinal N, E, S, or W in the direction they were facing
+            currentDirection = ResolveCardinal4(currentDirection, playerSlip.SlipDirection);
+            isMoving = false;
+        }
+        else if (isLocked)
+        {
+            // Locked by UI/dialogue: keep current facing direction and stay idle
+            isMoving = false;
         }
         else if (isTurnaroundPausing)
         {
@@ -373,17 +567,35 @@ public class TestArea8DirSpriteController : MonoBehaviour
             float fps = baseFps;
             if (playerController != null)
             {
+                float speed = velocity.magnitude;
+                float walkRefSpeed = Mathf.Max(0.05f, playerController.CurrentBaseSpeed);
+
+                float section2Ratio = !playerController.IsInFirstSection
+                    ? Mathf.Clamp01((playerController.LeanProgress - playerController.TransitionLeanThreshold) / Mathf.Max(0.01f, 1.0f - playerController.TransitionLeanThreshold))
+                    : 0f;
+
                 if (isReverseBraking || playerController.IsCounterBraking)
                 {
-                    // Braking / catching themselves: rapid catching steps
-                    fps = brakingQuickStepFps;
+                    // Braking / catching themselves: rapid catching steps that taper slightly right before stopping
+                    float brakeRatio = Mathf.Clamp01(speed / (walkRefSpeed * 0.75f));
+                    fps = Mathf.Lerp(minCoastingFps * 1.4f, brakingQuickStepFps, brakeRatio);
+                }
+                else if (!hasInput)
+                {
+                    // Coasting to a stop: keep walking cycle active while slowing down footsteps proportionally
+                    if (speed >= walkRefSpeed)
+                    {
+                        fps = Mathf.Lerp(baseFps, maxRunawayFps, section2Ratio);
+                    }
+                    else
+                    {
+                        float speedRatio = Mathf.Clamp01(speed / walkRefSpeed);
+                        fps = Mathf.Lerp(minCoastingFps, baseFps, Mathf.Pow(speedRatio, 0.7f));
+                    }
                 }
                 else if (!playerController.IsInFirstSection)
                 {
-                    float lean = playerController.LeanProgress;
-                    float thresh = playerController.TransitionLeanThreshold;
-                    float sec2Ratio = Mathf.Clamp01((lean - thresh) / Mathf.Max(0.01f, 1.0f - thresh));
-                    fps = Mathf.Lerp(baseFps, maxRunawayFps, sec2Ratio);
+                    fps = Mathf.Lerp(baseFps, maxRunawayFps, section2Ratio);
                 }
 
                 if (playerController.IsSprinting)
@@ -415,7 +627,11 @@ public class TestArea8DirSpriteController : MonoBehaviour
 
     private bool TryPlayFallAnimation(DirectionData activeData)
     {
-        if (playerController == null || (!playerController.IsFallingSkid && !playerController.IsPostSkidImmobile))
+        bool isFainting = playerController != null && playerController.IsFainting;
+        bool isSkidOrRecovery = playerController != null && (playerController.IsFallingSkid || playerController.IsPostSkidImmobile);
+        bool isSlipping = playerSlip != null && playerSlip.IsSlipping;
+
+        if (!isFainting && !isSkidOrRecovery && !isSlipping)
             return false;
 
         Sprite[] sheet;
@@ -423,14 +639,8 @@ public class TestArea8DirSpriteController : MonoBehaviour
         int fallStart, fallEnd, recStart, recEnd;
         bool flipX = false;
 
-        Direction8 fallAnimDirection = currentDirection;
-        if (playerController.UseHorizontalFallOnDiagonals)
-        {
-            if (currentDirection == Direction8.NorthEast || currentDirection == Direction8.SouthEast)
-                fallAnimDirection = Direction8.East;
-            else if (currentDirection == Direction8.NorthWest || currentDirection == Direction8.SouthWest)
-                fallAnimDirection = Direction8.West;
-        }
+        Vector2 directionHint = isSlipping ? playerSlip.SlipDirection : Vector2.zero;
+        Direction8 fallAnimDirection = ResolveCardinal4(currentDirection, directionHint);
 
         switch (fallAnimDirection)
         {
@@ -450,8 +660,6 @@ public class TestArea8DirSpriteController : MonoBehaviour
                 break;
 
             case Direction8.North:
-            case Direction8.NorthEast:
-            case Direction8.NorthWest:
                 sheet = fallForwardFrames;
                 expectedCount = 16;
                 fallStart = 4; fallEnd = 7;
@@ -459,8 +667,6 @@ public class TestArea8DirSpriteController : MonoBehaviour
                 break;
 
             case Direction8.South:
-            case Direction8.SouthEast:
-            case Direction8.SouthWest:
             default:
                 sheet = fallBackFrames;
                 expectedCount = 18;
@@ -483,15 +689,62 @@ public class TestArea8DirSpriteController : MonoBehaviour
             spriteRenderer.transform.localScale = baseSpriteLocalScale;
         }
 
-        int frame = playerController.IsFallingSkid
-            ? MapProgressToFrameRange(playerController.FallSkidProgress, fallStart, fallEnd)
-            : MapProgressToFrameRange(playerController.PostSkidProgress, recStart, recEnd);
+        int frame;
+        if (isFainting)
+        {
+            // Consciousness faint: fall down (first half of fall animation) and stay down without getting up
+            frame = MapProgressToFrameRange(playerController.FaintProgress, fallStart, fallEnd);
+        }
+        else if (isSkidOrRecovery)
+        {
+            frame = playerController.IsFallingSkid
+                ? MapProgressToFrameRange(playerController.FallSkidProgress, fallStart, fallEnd)
+                : MapProgressToFrameRange(playerController.PostSkidProgress, recStart, recEnd);
+        }
+        else
+        {
+            // Puddle slip: fall down during slide, recover as control returns
+            float slipProg = playerSlip.SlipProgress;
+            frame = slipProg < 0.55f
+                ? MapProgressToFrameRange(slipProg / 0.55f, fallStart, fallEnd)
+                : MapProgressToFrameRange((slipProg - 0.55f) / 0.45f, recStart, recEnd);
+        }
 
         spriteRenderer.flipX = flipX;
         spriteRenderer.transform.localPosition = baseSpriteLocalPosition;
         currentFrameIndex = frame;
         spriteRenderer.sprite = sheet[frame];
         return true;
+    }
+
+    private static Direction8 ResolveCardinal4(Direction8 dir, Vector2 velocityHint)
+    {
+        switch (dir)
+        {
+            case Direction8.East:
+            case Direction8.North:
+            case Direction8.West:
+            case Direction8.South:
+                return dir;
+            case Direction8.NorthEast:
+                return velocityHint.sqrMagnitude > 0.01f && Mathf.Abs(velocityHint.y) > Mathf.Abs(velocityHint.x)
+                    ? Direction8.North
+                    : Direction8.East;
+            case Direction8.NorthWest:
+                return velocityHint.sqrMagnitude > 0.01f && Mathf.Abs(velocityHint.y) > Mathf.Abs(velocityHint.x)
+                    ? Direction8.North
+                    : Direction8.West;
+            case Direction8.SouthEast:
+                return velocityHint.sqrMagnitude > 0.01f && Mathf.Abs(velocityHint.y) > Mathf.Abs(velocityHint.x)
+                    ? Direction8.South
+                    : Direction8.East;
+            case Direction8.SouthWest:
+                return velocityHint.sqrMagnitude > 0.01f && Mathf.Abs(velocityHint.y) > Mathf.Abs(velocityHint.x)
+                    ? Direction8.South
+                    : Direction8.West;
+            default:
+                return Direction8.South;
+        }
     }
 
     private static int MapProgressToFrameRange(float progress, int startFrame, int endFrame)

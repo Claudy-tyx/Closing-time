@@ -65,41 +65,51 @@ public class PlayerHealth : MonoBehaviour
         int damage,
         DamageCause cause = DamageCause.Unknown)
     {
+        TryTakeDamage(damage, cause);
+    }
+
+    public bool TryTakeDamage(
+        int damage,
+        DamageCause cause = DamageCause.Unknown)
+    {
         if (damage <= 0 || invulnerabilityTimer > 0f)
-            return;
+            return false;
 
         RunManager manager = RunManager.Instance;
-        if (runData == null && manager != null)
+
+        if (manager == null || !manager.IsRunActive)
+            return false;
+
+        if (runData == null)
             runData = manager.Data;
 
-        if (runData != null && runData.CurrentHearts <= 0)
-            return;
+        if (runData == null || runData.CurrentHearts <= 0)
+            return false;
 
         invulnerabilityTimer = invulnerabilityTime;
         flashTimer = 0f;
 
-        if (manager != null)
-            manager.RecordDamageCause(cause);
+        // Remember the cause of the latest successful damage.
+        manager.RecordDamageCause(cause);
 
-        if (runData != null)
-            runData.ChangeHearts(-damage);
+        // Apply damage exactly once.
+        runData.ChangeHearts(-damage);
 
         if (playerSFX != null)
             playerSFX.PlayHurt();
 
-        if ((runData == null || runData.CurrentHearts > 0) && playerStun != null)
+        if (runData.CurrentHearts > 0 && playerStun != null)
             playerStun.ApplyStun();
 
-        if (runData != null)
-        {
-            Debug.Log(
-                $"Player took {damage} damage from {cause}. " +
-                $"HP: {runData.CurrentHearts}/{runData.MaxHearts}"
-            );
+        Debug.Log(
+            $"Player took {damage} damage from {cause}. " +
+            $"HP: {runData.CurrentHearts}/{runData.MaxHearts}"
+        );
 
-            if (runData.CurrentHearts <= 0)
-                Die();
-        }
+        if (runData.CurrentHearts <= 0)
+            Die();
+
+        return true;
     }
 
     public void Heal(int amount)

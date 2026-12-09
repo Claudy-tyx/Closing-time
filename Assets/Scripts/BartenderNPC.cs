@@ -36,7 +36,8 @@ public class BartenderNPC : InteractableObject
         "Upgrades might seem expensive, but they'll save you a lot of trouble.",
         "Don't rush across the road. Those drivers aren't slowing down for you.",
         "Sometimes the longer route is the safer one.",
-        "If you're struggling, try improving your balance first."
+        "If you're struggling, try improving your balance first.",
+        "Watch for the exclamation mark above your head! When it flashes red, brake or turn before you fall!"
     };
 
     [Header("Map")]
@@ -200,7 +201,7 @@ public class BartenderNPC : InteractableObject
         manager.Data.RevealHomeLocation();
 
         if (pubMapUI != null)
-            pubMapUI.RefreshUnlock();
+            pubMapUI.OpenMap(); // adding update to force open map now
 
         Debug.Log("Home location revealed!");
     }
@@ -294,7 +295,7 @@ public class BartenderNPC : InteractableObject
         data.GrantDistanceCurrency(needed);
 
         PlayerController player =
-            FindAnyObjectByType<PlayerController>();
+            FindFirstObjectByType<PlayerController>();
 
         if (player != null)
             player.SetMovementLocked(true);
@@ -377,7 +378,7 @@ public class BartenderNPC : InteractableObject
             playerStatsUI.SetConsciousnessTutorialActive(false);
 
         PlayerController player =
-            FindAnyObjectByType<PlayerController>();
+            FindFirstObjectByType<PlayerController>();
 
         if (player != null)
             player.SetMovementLocked(false);
