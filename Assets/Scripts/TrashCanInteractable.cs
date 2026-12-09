@@ -18,8 +18,8 @@ public class TrashCanInteractable : InteractableObject
     [SerializeField] private TrashItem[] possibleItems;
 
     [Header("Reward Chances (%)")]
-    [SerializeField] private float nothingChance = 40f;
-    [SerializeField] private float itemChance = 55f;
+    [Tooltip("Chance of finding nothing. Otherwise the player finds a random item.")]
+    [SerializeField, Range(0f, 100f)] private float nothingChance = 40f;
 
     [Header("Trash Can Visuals")]
     [SerializeField] private SpriteRenderer trashCanRenderer;
@@ -121,25 +121,9 @@ public class TrashCanInteractable : InteractableObject
         float roll = Random.Range(0f, 100f);
 
         if (roll < nothingChance)
-        {
             ShowNotification("Nothing in here");
-        }
-        else if (roll < nothingChance + itemChance)
-        {
-            GiveRandomItem();
-        }
         else
-        {
-            if (!GameSaveData.HasBusPass)
-            {
-                GameSaveData.UnlockBusPass();
-                ShowNotification("Wow! A bus pass!");
-            }
-            else
-            {
-                ShowNotification("Another bus pass?");
-            }
-        }
+            GiveRandomItem();
     }
 
     

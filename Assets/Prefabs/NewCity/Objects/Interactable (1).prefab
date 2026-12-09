@@ -267,7 +267,6 @@ MonoBehaviour:
     itemSprite: {fileID: 3044629173162317569, guid: 2a2078126285240268c214b322838444, type: 3}
     coinValue: 5
   nothingChance: 10
-  itemChance: 90
   trashCanRenderer: {fileID: 4055654975147267637}
   emptyTrashCanSprite: {fileID: 21300000, guid: c4a25393c18354b29aedc9d7ba0c60ba, type: 3}
   searchVisualEffect: {fileID: 0}
