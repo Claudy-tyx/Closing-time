@@ -35,9 +35,10 @@ public class PlayerSlip : MonoBehaviour
     private Vector2 slipDirection;
 
     public bool IsSlipping => isSlipping;
+    public Vector2 SlipDirection => slipDirection;
 
     // 0 when the slide starts, 1 when it ends.
-    private float SlipProgress =>
+    public float SlipProgress =>
         slipDuration > 0f
             ? Mathf.Clamp01(slipElapsed / slipDuration)
             : 1f;

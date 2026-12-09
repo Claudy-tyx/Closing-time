@@ -65,19 +65,26 @@ public class PlayerHealth : MonoBehaviour
         int damage,
         DamageCause cause = DamageCause.Unknown)
     {
+        TryTakeDamage(damage, cause);
+    }
+
+    public bool TryTakeDamage(
+        int damage,
+        DamageCause cause = DamageCause.Unknown)
+    {
         if (damage <= 0 || invulnerabilityTimer > 0f)
-            return;
+            return false;
 
         RunManager manager = RunManager.Instance;
 
         if (manager == null || !manager.IsRunActive)
-            return;
+            return false;
 
         if (runData == null)
             runData = manager.Data;
 
         if (runData == null || runData.CurrentHearts <= 0)
-            return;
+            return false;
 
         invulnerabilityTimer = invulnerabilityTime;
         flashTimer = 0f;
@@ -101,6 +108,8 @@ public class PlayerHealth : MonoBehaviour
 
         if (runData.CurrentHearts <= 0)
             Die();
+
+        return true;
     }
 
     public void Heal(int amount)

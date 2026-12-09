@@ -329,6 +329,15 @@ public class RoadVehicleSpawner : MonoBehaviour
         spawnedVehicles.Clear();
     }
 
+    private bool IsVehicleAllowedForDirection(GameObject prefab)
+    {
+        if (prefab == null)
+            return false;
+
+        VehicleController controller = prefab.GetComponent<VehicleController>();
+        return controller == null || controller.CanMoveInDirection(direction);
+    }
+
     private GameObject PickVehicle()
     {
         if (vehicles == null || vehicles.Length == 0)
@@ -338,7 +347,7 @@ public class RoadVehicleSpawner : MonoBehaviour
 
         foreach (VehicleSpawnData data in vehicles)
         {
-            if (data.prefab != null)
+            if (IsVehicleAllowedForDirection(data.prefab))
                 totalWeight += Mathf.Max(0f, data.spawnWeight);
         }
 
@@ -349,7 +358,7 @@ public class RoadVehicleSpawner : MonoBehaviour
 
         foreach (VehicleSpawnData data in vehicles)
         {
-            if (data.prefab == null || data.spawnWeight <= 0f)
+            if (!IsVehicleAllowedForDirection(data.prefab) || data.spawnWeight <= 0f)
                 continue;
 
             randomValue -= data.spawnWeight;

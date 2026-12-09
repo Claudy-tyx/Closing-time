@@ -192,8 +192,8 @@ MonoBehaviour:
   spriteLeft: {fileID: 3829845277255088522, guid: 8bf2c23aa038546128fac6c86c814916, type: 3}
   spriteUp: {fileID: 3017764723170358535, guid: 8bf2c23aa038546128fac6c86c814916, type: 3}
   spriteDown: {fileID: 1950249052714419178, guid: 8bf2c23aa038546128fac6c86c814916, type: 3}
-  colliderPadding: {x: 0.05, y: 0.05}
-  bodyHitboxScale: 0.8
+  colliderPadding: {x: 0, y: 0}
+  bodyHitboxScale: 0.68
   sensorGap: 0.05
   sensorThickness: 0.2
   sensorWidthMultiplier: 0.85

@@ -13,6 +13,7 @@ public class VehicleController : MonoBehaviour
 
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 4f;
+    [SerializeField] private bool allowUpMovement = true;
 
     [Header("References")]
     [SerializeField] private Rigidbody2D rb;
@@ -30,11 +31,11 @@ public class VehicleController : MonoBehaviour
     [Header("Automatic Collider Sizing")]
     [Tooltip("Extra padding on each side of the sprite.")]
     [SerializeField] private Vector2 colliderPadding =
-        new Vector2(0.05f, 0.05f);
+        Vector2.zero;
 
     [Tooltip("Scale of the vehicle body hitbox.")]
     [Range(0.5f, 1f)]
-    [SerializeField] private float bodyHitboxScale = 0.8f;
+    [SerializeField] private float bodyHitboxScale = 0.68f;
 
     private Vector2 originalBodySize;
 
@@ -59,6 +60,11 @@ public class VehicleController : MonoBehaviour
     public MoveDirection CurrentDirection => moveDirection;
     public Vector2 ForwardDirection => movementVector;
 
+    public bool CanMoveInDirection(MoveDirection direction)
+    {
+        return direction != MoveDirection.Up || allowUpMovement;
+    }
+
     public bool IsWaitingInQueue { get; private set; }
 
     private void Awake()
@@ -68,6 +74,14 @@ public class VehicleController : MonoBehaviour
 
         if (spriteRenderer == null)
             spriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (spriteRenderer != null)
+        {
+            // Place vehicles on World and Y-sort in LateUpdate so whichever is closer
+            // to the bottom of the screen (car or character) renders on top.
+            spriteRenderer.sortingLayerName = "World";
+            UpdateSortingOrder();
+        }
 
         if (frontSensor == null)
             frontSensor = GetComponentInChildren<VehicleFrontSensor>();
@@ -83,6 +97,8 @@ public class VehicleController : MonoBehaviour
 
         if (solidWhenStopped)
             CreateStoppedBlocker();
+
+        UpdateDirectionalColliders();
     }
 
     // A solid copy of the body hitbox on a child object. It belongs to
@@ -138,6 +154,23 @@ public class VehicleController : MonoBehaviour
         }
 
         rb.linearVelocity = movementVector * moveSpeed;
+    }
+
+    private void LateUpdate()
+    {
+        UpdateSortingOrder();
+    }
+
+    private void UpdateSortingOrder()
+    {
+        if (spriteRenderer == null)
+            return;
+
+        float sortY = spriteRenderer.bounds.min.y + 0.08f;
+        int newOrder = Mathf.RoundToInt(-sortY * 100f);
+
+        if (spriteRenderer.sortingOrder != newOrder)
+            spriteRenderer.sortingOrder = newOrder;
     }
 
     private void UpdateDirectionalColliders()
@@ -207,22 +240,26 @@ public class VehicleController : MonoBehaviour
         {
             case MoveDirection.Right:
                 movementVector = Vector2.right;
-                spriteRenderer.sprite = spriteRight;
+                if (spriteRight != null)
+                    spriteRenderer.sprite = spriteRight;
                 break;
 
             case MoveDirection.Left:
                 movementVector = Vector2.left;
-                spriteRenderer.sprite = spriteLeft;
+                if (spriteLeft != null)
+                    spriteRenderer.sprite = spriteLeft;
                 break;
 
             case MoveDirection.Up:
                 movementVector = Vector2.up;
-                spriteRenderer.sprite = spriteUp;
+                if (spriteUp != null)
+                    spriteRenderer.sprite = spriteUp;
                 break;
 
             case MoveDirection.Down:
                 movementVector = Vector2.down;
-                spriteRenderer.sprite = spriteDown;
+                if (spriteDown != null)
+                    spriteRenderer.sprite = spriteDown;
                 break;
         }
 
