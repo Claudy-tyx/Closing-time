@@ -54,7 +54,7 @@ public class TrashCanInteractable : InteractableObject
             trashCanRenderer = GetComponent<SpriteRenderer>();
 
         speechBubble =
-            FindFirstObjectByType<PlayerSpeechBubble>();
+            FindAnyObjectByType<PlayerSpeechBubble>();
 
         // Stay empty if this can was already searched this run,
         // even though the city scene has been reloaded since.
@@ -158,7 +158,7 @@ public class TrashCanInteractable : InteractableObject
 
         if (speechBubble == null)
             speechBubble =
-                FindFirstObjectByType<PlayerSpeechBubble>();
+                FindAnyObjectByType<PlayerSpeechBubble>();
 
         if (speechBubble != null)
             speechBubble.ShowNotification(
@@ -187,7 +187,7 @@ public class TrashCanInteractable : InteractableObject
         if (speechBubble == null)
         {
             speechBubble =
-                FindFirstObjectByType<PlayerSpeechBubble>();
+                FindAnyObjectByType<PlayerSpeechBubble>();
         }
 
         if (speechBubble != null)

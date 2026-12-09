@@ -52,6 +52,20 @@ public class VehicleBodyDamage : MonoBehaviour
         if (!bodyCollider.IsTouching(other))
             return;
 
-        health.TakeDamage(heartDamage, DamageCause.Car);
+        if (!health.TryTakeDamage(heartDamage, DamageCause.Car))
+            return;
+
+        PlayerController playerController =
+            other.GetComponentInParent<PlayerController>();
+
+        if (playerController != null)
+        {
+            Vector2 hitDirection =
+                vehicle != null && vehicle.ForwardDirection.sqrMagnitude > 0.01f
+                    ? vehicle.ForwardDirection.normalized
+                    : (Vector2)(playerController.transform.position - transform.position).normalized;
+
+            playerController.TriggerImpactFall(hitDirection);
+        }
     }
 }

@@ -5322,6 +5322,7 @@ MonoBehaviour:
   - Don't rush across the road. Those drivers aren't slowing down for you.
   - Sometimes the longer route is the safer one.
   - If you're struggling, try improving your balance first.
+  - Watch for the exclamation mark above your head! When it flashes red, brake or turn before you fall!
   pubMapUI: {fileID: 1013650964}
 --- !u!61 &414550822
 BoxCollider2D:
@@ -6338,7 +6339,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Hearts are also important too. Be careful of obstacles such as cars and people.
+  m_text: Hearts are also important too. Be careful of obstacles such as cars and people. Also watch the exclamation mark above your head — when it flashes red, you're moving too fast! Tap the opposite direction to brake or turn before wiping out.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d8dea82fcf32a42ea96953483a99a640, type: 2}
   m_sharedMaterial: {fileID: 7149581993335269769, guid: d8dea82fcf32a42ea96953483a99a640, type: 2}
@@ -13338,7 +13339,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Improves movement control
+  m_text: Less stumble, faster stop
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 17700bc7624bf4b31b667cb3c6482f52, type: 2}
   m_sharedMaterial: {fileID: 6920203745122438400, guid: 17700bc7624bf4b31b667cb3c6482f52, type: 2}
@@ -16122,7 +16123,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Improves walking speed
+  m_text: Increases speed and runaway limit
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 17700bc7624bf4b31b667cb3c6482f52, type: 2}
   m_sharedMaterial: {fileID: 6920203745122438400, guid: 17700bc7624bf4b31b667cb3c6482f52, type: 2}

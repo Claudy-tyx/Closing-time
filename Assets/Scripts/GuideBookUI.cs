@@ -63,7 +63,7 @@ public class GuideBookUI : MonoBehaviour
 
         if (lockMovementWhileReading)
         {
-            player = FindFirstObjectByType<PlayerController>();
+            player = FindAnyObjectByType<PlayerController>();
 
             if (player != null)
                 player.SetMovementLocked(true);

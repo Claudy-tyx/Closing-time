@@ -19,7 +19,7 @@ public class MinimapUnlockUI : MonoBehaviour
         if (minimapCamera == null)
         {
             MinimapCameraFollow follow =
-                FindFirstObjectByType<MinimapCameraFollow>();
+                FindAnyObjectByType<MinimapCameraFollow>();
 
             if (follow != null)
                 minimapCamera = follow.GetComponent<Camera>();

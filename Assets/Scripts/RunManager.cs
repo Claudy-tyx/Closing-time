@@ -52,6 +52,11 @@ public class RunManager : MonoBehaviour
             ? runData.LastDamageCause
             : DamageCause.Unknown;
 
+    public void SetRunData(RunData data)
+    {
+        runData = data;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)

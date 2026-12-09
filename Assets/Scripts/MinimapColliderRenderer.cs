@@ -68,7 +68,7 @@ public class MinimapColliderRenderer : MonoBehaviour
         if (minimapCamera == null)
         {
             MinimapCameraFollow follow =
-                FindFirstObjectByType<MinimapCameraFollow>();
+                FindAnyObjectByType<MinimapCameraFollow>();
 
             if (follow != null)
                 minimapCamera = follow.GetComponent<Camera>();
@@ -80,9 +80,7 @@ public class MinimapColliderRenderer : MonoBehaviour
     private void BuildMarkers()
     {
         BoxCollider2D[] colliders =
-            FindObjectsByType<BoxCollider2D>(
-                FindObjectsSortMode.None
-            );
+            FindObjectsByType<BoxCollider2D>();
 
         foreach (BoxCollider2D box in colliders)
         {
@@ -124,7 +122,7 @@ public class MinimapColliderRenderer : MonoBehaviour
 
         // Sorting Layer (must exist in Unity)
         sr.sortingLayerName = "MinimapLayer";
-        sr.sortingOrder = 1000;
+        sr.sortingOrder = sortingOrder;
 
         Marker entry = new Marker
         {

@@ -16,11 +16,15 @@ public class NPCWander : MonoBehaviour
     [Header("Idle")]
     [SerializeField] private float minIdleTime = 1f;
     [SerializeField] private float maxIdleTime = 3f;
+    [SerializeField] private float stuckTimeout = 0.35f;
 
     private Rigidbody2D rb;
     private Vector2 destination;
     private float idleTimer;
     private bool isIdle = true;
+    private Vector2 previousPosition;
+    private float stuckTimer;
+    private bool hasAttemptedMove;
 
     private void Awake()
     {
@@ -42,6 +46,8 @@ public class NPCWander : MonoBehaviour
     {
         if (bumpReaction != null && bumpReaction.IsBumping)
         {
+            hasAttemptedMove = false;
+            stuckTimer = 0f;
             npcAnimator?.UpdateAnimation(Vector2.zero);
             return;
         }
@@ -57,6 +63,29 @@ public class NPCWander : MonoBehaviour
             return;
         }
 
+        float stepDistance = moveSpeed * Time.fixedDeltaTime;
+        bool isBlocked = false;
+
+        if (hasAttemptedMove)
+        {
+            float movedDistance = Vector2.Distance(rb.position, previousPosition);
+            if (movedDistance < stepDistance * 0.15f)
+            {
+                isBlocked = true;
+                stuckTimer += Time.fixedDeltaTime;
+
+                if (stuckTimer >= stuckTimeout)
+                {
+                    StartIdle();
+                    return;
+                }
+            }
+            else
+            {
+                stuckTimer = 0f;
+            }
+        }
+
         Vector2 difference = destination - rb.position;
 
         if (difference.magnitude <= arrivalDistance)
@@ -65,25 +94,27 @@ public class NPCWander : MonoBehaviour
             return;
         }
 
-        Vector2 movement =
-            difference.normalized *
-            moveSpeed *
-            Time.fixedDeltaTime;
+        Vector2 movement = difference.normalized * stepDistance;
+
+        previousPosition = rb.position;
+        hasAttemptedMove = true;
 
         rb.MovePosition(
             Vector2.MoveTowards(
                 rb.position,
                 destination,
-                moveSpeed * Time.fixedDeltaTime
+                stepDistance
             )
         );
 
-        npcAnimator?.UpdateAnimation(movement);
+        npcAnimator?.UpdateAnimation(isBlocked ? Vector2.zero : movement);
     }
 
     private void StartIdle()
     {
         isIdle = true;
+        hasAttemptedMove = false;
+        stuckTimer = 0f;
         idleTimer = Random.Range(minIdleTime, maxIdleTime);
         npcAnimator?.UpdateAnimation(Vector2.zero);
     }
@@ -103,6 +134,8 @@ public class NPCWander : MonoBehaviour
             Random.Range(bounds.min.y, bounds.max.y)
         );
 
+        hasAttemptedMove = false;
+        stuckTimer = 0f;
         isIdle = false;
     }
 }

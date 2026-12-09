@@ -42,7 +42,7 @@ public class NPCDialogueUI : MonoBehaviour
             dialogueLines.Length == 0)
             return false;
 
-        player = FindFirstObjectByType<PlayerController>();
+        player = FindAnyObjectByType<PlayerController>();
 
         if (player != null)
             player.SetMovementLocked(true);

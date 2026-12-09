@@ -24,7 +24,7 @@ public class InteractableNPC : InteractableObject
             return;
 
         if (dialogueUI == null)
-            dialogueUI = FindFirstObjectByType<NPCDialogueUI>();
+            dialogueUI = FindAnyObjectByType<NPCDialogueUI>();
 
         if (dialogueUI == null)
         {

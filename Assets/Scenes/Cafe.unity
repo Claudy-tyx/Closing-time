@@ -2945,7 +2945,6 @@ MonoBehaviour:
   interactionRange: 1.5
   highlightObject: {fileID: 423378495}
   cafeShopUI: {fileID: 408923768}
-  welcomeMessage: Welcome! What would you like to eat?
 --- !u!95 &545584938
 Animator:
   serializedVersion: 7
