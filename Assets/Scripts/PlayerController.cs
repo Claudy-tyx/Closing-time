@@ -201,7 +201,6 @@ public class PlayerController : MonoBehaviour
     private float lastSprintTime = float.NegativeInfinity;
 
     private Vector2 currentVelocity;
-    private Vector2 lastMoveVelocity;
     private float continuousMoveTimer;
     private bool isFallingSkid;
     private float fallSkidTimer;
@@ -474,7 +473,6 @@ public class PlayerController : MonoBehaviour
         set => turnSpeedLeewayReduction = Mathf.Clamp(value, 0f, 0.6f);
     }
     public Vector2 CurrentVelocity => currentVelocity;
-    public Vector2 MoveVelocity => lastMoveVelocity;
 
     // Step-by-Step Cadence Properties
     public bool EnableStepPulse
