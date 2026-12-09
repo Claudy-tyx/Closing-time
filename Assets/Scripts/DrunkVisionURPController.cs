@@ -37,9 +37,31 @@ public class DrunkVisionURPController : MonoBehaviour
     private float currentRadius;
     private float currentBlur;
 
+    // Clear-vision radius: covers the whole screen, so nothing is blurred.
+    private const float ClearVisionRadius = 1.5f;
+
     private void Awake()
     {
         cam = GetComponent<Camera>();
+    }
+
+    // The material belongs to the blur effect that every camera draws,
+    // including the start screen's, and it keeps whatever was last
+    // written to it (Unity even saves that to the file after Play mode).
+    // So when this camera stops (changing scenes or leaving Play mode),
+    // put it back to clear vision.
+    private void OnDisable()
+    {
+        if (drunkVisionMaterial == null)
+            return;
+
+        drunkVisionMaterial.SetVector(
+            "_PlayerScreenPos",
+            new Vector4(0.5f, 0.5f, 0f, 0f)
+        );
+
+        drunkVisionMaterial.SetFloat("_ClearRadius", ClearVisionRadius);
+        drunkVisionMaterial.SetFloat("_BlurStrength", 0f);
     }
 
     private void Start()
@@ -69,7 +91,7 @@ public class DrunkVisionURPController : MonoBehaviour
 
         float targetRadius = runActive
             ? clearRadiusByLevel[level]
-            : 1.5f;
+            : ClearVisionRadius;
 
         float targetBlur = runActive
             ? blurStrengthByLevel[level]
