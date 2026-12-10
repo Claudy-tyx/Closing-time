@@ -43,6 +43,7 @@ GameObject:
   - component: {fileID: 7184135427158033156}
   - component: {fileID: 2929318288180714276}
   - component: {fileID: 8912665341185870969}
+  - component: {fileID: 2111162347439194095}
   m_Layer: 11
   m_Name: Animated (10)
   m_TagString: Untagged
@@ -131,7 +132,7 @@ SpriteRenderer:
   m_SortingLayer: 5
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2116086020829538188, guid: 8a98634a83d764682a4cf1a9cd0983fd, type: 3}
+  m_Sprite: {fileID: 864143982057608367, guid: 10b46d3e8bfb94fdc9ed29af47df0908, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -152,7 +153,7 @@ Animator:
   m_GameObject: {fileID: 2821353586175736040}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 7812faf8177a44abeaa22a681b8a79e3, type: 2}
+  m_Controller: {fileID: 9100000, guid: b65990bd9aada4fbdbc4502fbbfff6a2, type: 2}
   m_CullingMode: 2
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -164,3 +165,23 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &2111162347439194095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2821353586175736040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a90a93e2b238400a95d6829f89b9de30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BirdFlyAway
+  scareDistance: 1
+  flyingAnimation: {fileID: 9100000, guid: 0ecd97f426a314e45b84869f1459218c, type: 2}
+  flySpeed: 2.5
+  flySeconds: 2
+  fadeSeconds: 0.6
+  climb: 0.6
+  flyingSortingLayer: EffectsFront
+  flyingSortingOrder: 10

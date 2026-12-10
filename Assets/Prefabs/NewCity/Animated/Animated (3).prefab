@@ -44,6 +44,7 @@ GameObject:
   - component: {fileID: 5473835708546573197}
   - component: {fileID: 4502721106636157244}
   - component: {fileID: 1152338460284043200}
+  - component: {fileID: 1396564228353013737}
   m_Layer: 11
   m_Name: Animated (3)
   m_TagString: Untagged
@@ -74,7 +75,7 @@ BoxCollider2D:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4523691645464304545}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Density: 1
   m_Material: {fileID: 0}
@@ -211,3 +212,23 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1396564228353013737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4523691645464304545}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a90a93e2b238400a95d6829f89b9de30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BirdFlyAway
+  scareDistance: 1
+  flyingAnimation: {fileID: 9100000, guid: 0ecd97f426a314e45b84869f1459218c, type: 2}
+  flySpeed: 2.5
+  flySeconds: 2
+  fadeSeconds: 0.6
+  climb: 0.6
+  flyingSortingLayer: EffectsFront
+  flyingSortingOrder: 10
