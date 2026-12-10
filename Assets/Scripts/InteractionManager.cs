@@ -2,9 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 
+// Using things in the world: click on them, or press E to use the closest
+// thing in range.
 public class InteractionManager : MonoBehaviour
 {
     [SerializeField] private Camera mainCamera;
+
+    private PlayerController player;
 
     private void Awake()
     {
@@ -14,12 +18,62 @@ public class InteractionManager : MonoBehaviour
 
     private void Update()
     {
-        if (Mouse.current == null || PauseMenuUI.IsPaused)
+        if (PauseMenuUI.IsPaused)
             return;
 
-        if (!Mouse.current.leftButton.wasPressedThisFrame)
+        if (InteractKey.WasPressed)
+            HandleInteractKey();
+        else if (Mouse.current != null &&
+                 Mouse.current.leftButton.wasPressedThisFrame)
+            HandleClick();
+    }
+
+    // E moves an open conversation on (like its Continue button),
+    // otherwise uses the closest thing in range.
+    private void HandleInteractKey()
+    {
+        if (BartenderDialogueUI.IsDialogueActive)
+        {
+            InteractKey.MarkHandled();
+
+            BartenderDialogueUI bartenderDialogue =
+                FindAnyObjectByType<BartenderDialogueUI>();
+
+            if (bartenderDialogue != null)
+                bartenderDialogue.NextLine();
+
+            return;
+        }
+
+        if (NPCDialogueUI.IsDialogueActive)
+        {
+            InteractKey.MarkHandled();
+
+            NPCDialogueUI npcDialogue =
+                FindAnyObjectByType<NPCDialogueUI>();
+
+            if (npcDialogue != null)
+                npcDialogue.NextLine();
+
+            return;
+        }
+
+        if (player == null)
+            player = FindAnyObjectByType<PlayerController>();
+
+        // Shops, the guide book, conversations and fainting all hold the
+        // player still. E doesn't start anything new then.
+        if (player != null && player.IsMovementLocked)
             return;
 
+        InteractableObject closest = InteractableObject.ClosestInRange();
+
+        if (closest != null && closest.TryInteract())
+            InteractKey.MarkHandled();
+    }
+
+    private void HandleClick()
+    {
         if (mainCamera == null)
             mainCamera = Camera.main;
 
@@ -33,9 +87,8 @@ public class InteractionManager : MonoBehaviour
             return;
 
         // Clicks on UI don't reach the world behind it.
-        if (UnityEngine.EventSystems.EventSystem.current != null &&
-            UnityEngine.EventSystems.EventSystem.current
-                .IsPointerOverGameObject())
+        if (EventSystem.current != null &&
+            EventSystem.current.IsPointerOverGameObject())
             return;
 
         Vector2 mousePosition =

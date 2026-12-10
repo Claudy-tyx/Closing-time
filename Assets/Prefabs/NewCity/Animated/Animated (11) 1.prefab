@@ -44,6 +44,7 @@ GameObject:
   - component: {fileID: 6491268891215114846}
   - component: {fileID: 8147936488073368925}
   - component: {fileID: 1015742277499100903}
+  - component: {fileID: 2309441951847849713}
   m_Layer: 11
   m_Name: Animated (11) 1
   m_TagString: Untagged
@@ -296,3 +297,28 @@ MonoBehaviour:
   heartDamage: 1
   allergyCooldown: 3
   sneezeMessage: Ah choo!
+--- !u!114 &2309441951847849713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4664219700052992169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb19a50828df49aba3627f65bb1dc951, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CatPetting
+  interactionRange: 1
+  highlightObject: {fileID: 0}
+  meowText: Meow!
+  purrText: Purrr...
+  meowSeconds: 1
+  purrSeconds: 1.5
+  bubbleHeight: 0.2
+  highlightMaterial: {fileID: 2100000, guid: b17b2f47326c448faa59126c27bb7afc, type: 2}
+  highlightScale: 1.2
+  meowClip: {fileID: 0}
+  purrClip: {fileID: 0}
+  soundMixerGroup: {fileID: -3738741250244118491, guid: 183714804690f4719aa7302a9145fba6, type: 2}
+  soundVolume: 0.7

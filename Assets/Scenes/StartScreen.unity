@@ -673,7 +673,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'AWSD - Move
 
-    Mouse click - interact
+    E or mouse click - Interact
 
     Shift - Sprint
 

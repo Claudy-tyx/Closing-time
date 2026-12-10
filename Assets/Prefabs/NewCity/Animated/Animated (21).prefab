@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4054311401782305283}
   - component: {fileID: 3682655765600185530}
   - component: {fileID: 7220594520458481162}
+  - component: {fileID: 3127234058391810468}
   m_Layer: 11
   m_Name: Animated (21)
   m_TagString: Untagged
@@ -296,3 +297,28 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8445500954821155898}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3127234058391810468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 207006224497250882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb19a50828df49aba3627f65bb1dc951, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CatPetting
+  interactionRange: 1
+  highlightObject: {fileID: 0}
+  meowText: Meow!
+  purrText: Purrr...
+  meowSeconds: 1
+  purrSeconds: 1.5
+  bubbleHeight: 0.2
+  highlightMaterial: {fileID: 2100000, guid: b17b2f47326c448faa59126c27bb7afc, type: 2}
+  highlightScale: 1.2
+  meowClip: {fileID: 0}
+  purrClip: {fileID: 0}
+  soundMixerGroup: {fileID: -3738741250244118491, guid: 183714804690f4719aa7302a9145fba6, type: 2}
+  soundVolume: 0.7

@@ -3456,7 +3456,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Click to continue
+  m_text: Click or press E to continue
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d8942b8763a7e42c3ab4d8907790ae91, type: 2}
   m_sharedMaterial: {fileID: -4185831188666272788, guid: d8942b8763a7e42c3ab4d8907790ae91, type: 2}
@@ -10102,7 +10102,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Tip: Interact with yellow glowing objects/npcs with mouse'
+  m_text: 'Tip: Interact with yellow glowing objects/npcs with E or the mouse'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d8942b8763a7e42c3ab4d8907790ae91, type: 2}
   m_sharedMaterial: {fileID: -4185831188666272788, guid: d8942b8763a7e42c3ab4d8907790ae91, type: 2}

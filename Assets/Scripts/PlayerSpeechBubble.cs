@@ -48,7 +48,7 @@ public class PlayerSpeechBubble : MonoBehaviour
         new Queue<string>();
 
     private bool dialogueActive;
-    private bool waitingForMouseRelease;
+    private bool waitingForRelease;
 
     private Action onDialogueFinished;
 
@@ -138,27 +138,39 @@ public class PlayerSpeechBubble : MonoBehaviour
 
     private void Update()
     {
-        if (!dialogueActive || Mouse.current == null)
+        if (!dialogueActive)
             return;
+
+        bool mouseHeld =
+            Mouse.current != null && Mouse.current.leftButton.isPressed;
 
         // Clicks on the pause menu mustn't skip dialogue (including the
         // click that resumes the game).
         if (PauseMenuUI.IsPaused)
         {
-            waitingForMouseRelease = true;
+            waitingForRelease = true;
             return;
         }
 
-        if (waitingForMouseRelease)
+        // The click or E press that opened the dialogue mustn't also skip
+        // its first page.
+        if (waitingForRelease)
         {
-            if (!Mouse.current.leftButton.isPressed)
-                waitingForMouseRelease = false;
+            if (!mouseHeld && !InteractKey.IsHeld)
+                waitingForRelease = false;
 
             return;
         }
 
-        if (Mouse.current.leftButton.wasPressedThisFrame)
+        bool clicked =
+            Mouse.current != null &&
+            Mouse.current.leftButton.wasPressedThisFrame;
+
+        if (clicked || InteractKey.WasPressed)
+        {
+            InteractKey.MarkHandled();
             NextDialoguePage();
+        }
     }
 
     // SMALL BUBBLE
@@ -276,6 +288,96 @@ public class PlayerSpeechBubble : MonoBehaviour
             DisplayConstantNotification();
     }
 
+    // A copy of the small bubble for something else to talk with (cats
+    // use it). It's centred on bubbleCentre, moves with parent, and starts
+    // hidden. Returns null if the bubble isn't set up.
+    public CanvasGroup CopySmallBubble(
+        Transform parent,
+        Vector3 bubbleCentre,
+        out TMP_Text text)
+    {
+        text = null;
+
+        if (smallBubble == null || smallText == null)
+            return null;
+
+        Transform original = smallBubble.transform;
+        string textPath = PathBelow(original, smallText.transform);
+
+        if (textPath == null)
+            return null;
+
+        string itemImagePath = smallItemImage != null
+            ? PathBelow(original, smallItemImage.transform)
+            : null;
+
+        string popPath = smallRect != null
+            ? PathBelow(original, smallRect)
+            : null;
+
+        GameObject copy = Instantiate(smallBubble);
+        copy.name = "Speech Bubble";
+
+        Transform copyTransform = copy.transform;
+        copyTransform.rotation = Quaternion.identity;
+        copyTransform.localScale = original.lossyScale;
+
+        // Line the copy up so its text sits on bubbleCentre.
+        copyTransform.position = bubbleCentre -
+            (smallText.transform.position - original.position);
+
+        copyTransform.SetParent(parent, true);
+
+        text = copyTransform.Find(textPath).GetComponent<TMP_Text>();
+
+        if (itemImagePath != null)
+            copyTransform.Find(itemImagePath).gameObject.SetActive(false);
+
+        // The player's bubble may be mid-pop; the copy starts full size.
+        if (popPath != null)
+            copyTransform.Find(popPath).localScale = smallOriginalScale;
+
+        // Pointing at the copy mustn't count as pointing at UI, or it
+        // would block clicks on the world.
+        GraphicRaycaster raycaster = copy.GetComponent<GraphicRaycaster>();
+
+        if (raycaster != null)
+            Destroy(raycaster);
+
+        CanvasGroup group = copy.GetComponent<CanvasGroup>();
+
+        if (group == null)
+            group = copy.AddComponent<CanvasGroup>();
+
+        group.alpha = 0f;
+        group.blocksRaycasts = false;
+        group.interactable = false;
+
+        copy.SetActive(false);
+
+        return group;
+    }
+
+    // child's path below root, for Transform.Find. Null if child isn't
+    // below root.
+    private static string PathBelow(Transform root, Transform child)
+    {
+        if (child == root)
+            return null;
+
+        string path = child.name;
+
+        for (Transform t = child.parent; t != root; t = t.parent)
+        {
+            if (t == null)
+                return null;
+
+            path = t.name + "/" + path;
+        }
+
+        return path;
+    }
+
     // BIG BUBBLE
 
     public void ShowDialogue(
@@ -314,7 +416,7 @@ public class PlayerSpeechBubble : MonoBehaviour
         bool wasVisible = bigBubble.activeSelf;
 
         dialogueActive = true;
-        waitingForMouseRelease = true;
+        waitingForRelease = true;
 
         bigBubble.SetActive(true);
 
@@ -342,7 +444,7 @@ public class PlayerSpeechBubble : MonoBehaviour
     public void CloseDialogue()
     {
         dialogueActive = false;
-        waitingForMouseRelease = false;
+        waitingForRelease = false;
 
         dialoguePages.Clear();
         onDialogueFinished = null;
