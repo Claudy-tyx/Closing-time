@@ -113668,7 +113668,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightLighting
   nightColor: {r: 0.78, g: 0.68, b: 0.92, a: 1}
-  nightBrightness: 0.75
+  nightBrightness: 0.45
   minimapCamera: {fileID: 728581785}
   minimapBrightness: 1
   replaceLampLights: 1
