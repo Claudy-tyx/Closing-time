@@ -5,30 +5,12 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 0
-    path: Assets/Scenes/SampleScene.unity
-    guid: 8c9cfa26abfee488c85f1582747f6a02
-  - enabled: 0
-    path: Assets/Scenes/Old/PubInterior.unity
-    guid: 45f917ebbc6fe403089973ad7e6267d4
-  - enabled: 0
-    path: Assets/Scenes/Old/City.unity
-    guid: 28d419ed618884cab9afeaf6f734c25f
-  - enabled: 0
-    path: Assets/Scenes/Old/ShopInterior.unity
-    guid: 773abeaccece94d309e7b29ad1037407
-  - enabled: 0
-    path: Assets/Scenes/Old/CafeInterior.unity
-    guid: d60fea1ea55ee4627b8beb4243e5034d
   - enabled: 1
     path: Assets/Scenes/StartScreen.unity
     guid: d2f9bcb24e79348979997e7ce6f7e113
   - enabled: 1
     path: Assets/Scenes/Pub.unity
     guid: 6d47b3e2ab09d4a5d8f7aeac0de9cbe1
-  - enabled: 1
-    path: Assets/Scenes/Loading.unity
-    guid: f39f970393c5c4e9388221d8cdd298bf
   - enabled: 1
     path: Assets/Scenes/NewCity.unity
     guid: 9732efae4ab574a03b14b2dcb2d139ec

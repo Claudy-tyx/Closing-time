@@ -600,7 +600,7 @@ public class RunData : ScriptableObject
     // DISTANCE
 
     // Input amount is measured in metres.
-    // PlayerDistanceTracker converts Unity units to metres.
+    // PlayerController converts Unity units to metres.
     public void AddDistance(float amount)
     {
         if (amount <= 0f)

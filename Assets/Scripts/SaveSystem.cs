@@ -111,7 +111,7 @@ public static class SaveSystem
         }
     }
 
-    // Deletes all saved progress, including the bus pass.
+    // Deletes all saved progress.
     public static void DeleteSave()
     {
         try
@@ -126,8 +126,6 @@ public static class SaveSystem
 
         PlayerPrefs.DeleteKey(WebSaveKey);
         PlayerPrefs.Save();
-
-        GameSaveData.ClearBusPass();
     }
 
 #if UNITY_EDITOR
@@ -136,7 +134,7 @@ public static class SaveSystem
     {
         bool confirmed = UnityEditor.EditorUtility.DisplayDialog(
             "Delete save?",
-            "This deletes all saved progress, including the bus pass. " +
+            "This deletes all saved progress. " +
             "The next time you press Play, you start a new game.",
             "Delete",
             "Cancel"
