@@ -133,6 +133,12 @@ public class VehicleController : MonoBehaviour
         UpdateDirectionalColliders();
     }
 
+    private void Start()
+    {
+        // Headlight beam at night (does nothing in scenes without NightLighting).
+        NightLighting.AddHeadlights(this, spriteRenderer);
+    }
+
     // A solid copy of the body hitbox on a child object. It belongs to
     // this car's Rigidbody2D and is only switched on while the car is
     // stopped. (The body and front sensor are triggers, which detect

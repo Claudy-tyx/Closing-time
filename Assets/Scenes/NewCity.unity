@@ -113556,6 +113556,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1359287559}
   - component: {fileID: 1359287560}
+  - component: {fileID: 1359287561}
   m_Layer: 6
   m_Name: Global Light 2D
   m_TagString: Untagged
@@ -113654,6 +113655,34 @@ MonoBehaviour:
       type: {class: 'Provider2DCache`1[[UnityEngine.Rendering.Universal.Light2DProvider, Unity.RenderPipelines.Universal.2D.Runtime]]', ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_Cache: []
+--- !u!114 &1359287561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1359287558}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10f28a97dcf44331b920b66b2b33e180, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NightLighting
+  nightColor: {r: 0.78, g: 0.68, b: 0.92, a: 1}
+  nightBrightness: 0.75
+  minimapCamera: {fileID: 728581785}
+  minimapBrightness: 1
+  replaceLampLights: 1
+  lampGlowColor: {r: 1, g: 0.78, b: 0.48, a: 1}
+  groundGlowStrength: 0.45
+  groundGlowSize: 1
+  haloStrength: 0.6
+  maxHaloSize: 1.2
+  carHeadlights: 1
+  headlightColor: {r: 1, g: 0.92, b: 0.7, a: 1}
+  headlightStrength: 0.5
+  headlightLengthScale: 1.4
+  headlightWidthScale: 1.6
+  glowShader: {fileID: 4800000, guid: a4be51c3b2444933a837cfc594ee1d2c, type: 3}
 --- !u!1001 &1359884962
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -174787,7 +174816,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
