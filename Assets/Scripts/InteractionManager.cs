@@ -14,7 +14,7 @@ public class InteractionManager : MonoBehaviour
 
     private void Update()
     {
-        if (Mouse.current == null)
+        if (Mouse.current == null || PauseMenuUI.IsPaused)
             return;
 
         if (!Mouse.current.leftButton.wasPressedThisFrame)

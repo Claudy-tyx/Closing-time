@@ -690,6 +690,12 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        // Paused: don't read the keyboard at all, so the player stays
+        // exactly as they were (no turning, sprinting or braking) until
+        // the game resumes.
+        if (PauseMenuUI.IsPaused)
+            return;
+
         if (isFainting)
         {
             faintTimer = Mathf.Min(faintFallDuration, faintTimer + Time.unscaledDeltaTime);

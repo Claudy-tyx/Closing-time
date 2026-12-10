@@ -85,10 +85,10 @@ public class CafeShopUI : MonoBehaviour
     private void Update()
     {
         // Escape also closes the menu, since the X can be hard to spot.
-        if (isOpen &&
-            Keyboard.current != null &&
-            Keyboard.current.escapeKey.wasPressedThisFrame)
+        // (Marked as handled so the same press doesn't open the pause menu.)
+        if (isOpen && EscapeKey.WasPressed)
         {
+            EscapeKey.MarkHandled();
             Close();
         }
     }

@@ -141,6 +141,14 @@ public class PlayerSpeechBubble : MonoBehaviour
         if (!dialogueActive || Mouse.current == null)
             return;
 
+        // Clicks on the pause menu mustn't skip dialogue (including the
+        // click that resumes the game).
+        if (PauseMenuUI.IsPaused)
+        {
+            waitingForMouseRelease = true;
+            return;
+        }
+
         if (waitingForMouseRelease)
         {
             if (!Mouse.current.leftButton.isPressed)

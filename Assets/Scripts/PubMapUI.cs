@@ -38,12 +38,13 @@ public class PubMapUI : MonoBehaviour
 
     private void Update()
     {
-        // Escape also closes the map.
+        // Escape also closes the map. (Marked as handled so the same press
+        // doesn't open the pause menu.)
         if (mapPanel != null &&
             mapPanel.activeSelf &&
-            Keyboard.current != null &&
-            Keyboard.current.escapeKey.wasPressedThisFrame)
+            EscapeKey.WasPressed)
         {
+            EscapeKey.MarkHandled();
             CloseMap();
         }
     }

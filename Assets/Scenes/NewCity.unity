@@ -45183,6 +45183,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RunEndDetector
   gameOverUI: {fileID: 144195765321935018}
+  faintFloorHoldDuration: 0.55
 --- !u!114 &528277086
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -61278,6 +61279,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DistrictTrigger
   districtName: Shopping District
   districtBGM: {fileID: 8300000, guid: f7f9910f490354d579ca2039b37b0c17, type: 3}
+  seenRecentlySeconds: 20
 --- !u!61 &709331149
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -69751,7 +69753,6 @@ MonoBehaviour:
   revealAfterDeaths: 20
   alwaysVisibleAfterDeaths: 25
   minimapCamera: {fileID: 728581785}
-  circularMinimap: 0
   edgePadding: 0.08
 --- !u!212 &822578931
 SpriteRenderer:
@@ -71145,6 +71146,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DistrictTrigger
   districtName: Pub District
   districtBGM: {fileID: 8300000, guid: 0dcfe3e74deb74ee8b759d1d5497a7c5, type: 3}
+  seenRecentlySeconds: 20
 --- !u!61 &836022601
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -73534,6 +73536,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DistrictTrigger
   districtName: Industrial Area
   districtBGM: {fileID: 8300000, guid: 0dcfe3e74deb74ee8b759d1d5497a7c5, type: 3}
+  seenRecentlySeconds: 20
 --- !u!61 &861572641
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -83072,6 +83075,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SceneTransitionManager
   fadeCanvasGroup: {fileID: 642536995}
   fadeDuration: 0.25
+  settleFramesBeforeFadeIn: 3
+  fallbackCitySceneName: NewCity
 --- !u!4 &991140378
 Transform:
   m_ObjectHideFlags: 0
@@ -85328,6 +85333,8 @@ MonoBehaviour:
   colliderColor: {r: 0, g: 0, b: 0, a: 1}
   sortingOrder: 1000
   includeTriggers: 0
+  minimapCamera: {fileID: 0}
+  staticMarkersPerFrame: 100
 --- !u!4 &1015716875
 Transform:
   m_ObjectHideFlags: 0
@@ -103093,6 +103100,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DistrictTrigger
   districtName: Residential
   districtBGM: {fileID: 8300000, guid: 699380d6913a54595aa518db956554ce, type: 3}
+  seenRecentlySeconds: 20
 --- !u!61 &1238466411
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -115931,7 +115939,7 @@ PrefabInstance:
     - target: {fileID: 4593460464363169723, guid: 164a9ab14aa35453fafddb0706879b7a, type: 3}
       propertyPath: trafficLight
       value: 
-      objectReference: {fileID: 1862083177}
+      objectReference: {fileID: 0}
     - target: {fileID: 5591987019151343469, guid: 164a9ab14aa35453fafddb0706879b7a, type: 3}
       propertyPath: m_Layer
       value: 6
@@ -115979,7 +115987,7 @@ PrefabInstance:
     - target: {fileID: 8574800227768134136, guid: 164a9ab14aa35453fafddb0706879b7a, type: 3}
       propertyPath: trafficLight
       value: 
-      objectReference: {fileID: 1862083177}
+      objectReference: {fileID: 0}
     - target: {fileID: 8773992440064851115, guid: 164a9ab14aa35453fafddb0706879b7a, type: 3}
       propertyPath: m_Layer
       value: 6
@@ -117321,6 +117329,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DistrictTrigger
   districtName: Forest
   districtBGM: {fileID: 8300000, guid: fb0c7e221d8484603aca764050936c02, type: 3}
+  seenRecentlySeconds: 20
 --- !u!61 &1413606910
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -142901,6 +142910,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DistrictTrigger
   districtName: Development Area
   districtBGM: {fileID: 8300000, guid: fb0c7e221d8484603aca764050936c02, type: 3}
+  seenRecentlySeconds: 20
 --- !u!61 &1722791155
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -158445,6 +158455,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DistrictTrigger
   districtName: Downtown
   districtBGM: {fileID: 8300000, guid: f7f9910f490354d579ca2039b37b0c17, type: 3}
+  seenRecentlySeconds: 20
 --- !u!61 &1899142437
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -179727,6 +179738,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: UI
       objectReference: {fileID: 0}
+    - target: {fileID: 1105373950107281140, guid: faf8bc2830e2242ab8b14c326f273746, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1534054658439521479, guid: faf8bc2830e2242ab8b14c326f273746, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1680790740417145311, guid: faf8bc2830e2242ab8b14c326f273746, type: 3}
       propertyPath: itemIconImage
       value: 
@@ -180327,17 +180346,103 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 01893e62d9eb54f44a08a9dd01c1ec12, type: 3}
---- !u!114 &1862083177 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 9069299551667234391, guid: 0887ec7481a5a47e1b503cb614c013b5, type: 3}
-  m_PrefabInstance: {fileID: 1862083174}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0d1cfea05edf34de4a130391428cad80, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrafficLightController
+--- !u!1001 &5372347679739086700
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1285538014400271922, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6918968688476326591, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
+      propertyPath: m_Name
+      value: PauseMenu
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1033bfa1a68092440b07d94bee2e9314, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -180369,3 +180474,4 @@ SceneRoots:
   - {fileID: 382281233}
   - {fileID: 1630865856}
   - {fileID: 1160930789}
+  - {fileID: 5372347679739086700}

@@ -208,6 +208,13 @@ public class SceneTransitionManager : MonoBehaviour
 
         yield return Fade(1f);
 
+        // Say where the player is going before the new scene loads: its
+        // objects set themselves up in Awake while loading. In particular,
+        // city buildings work out their draw order once, and only when the
+        // player isn't inside, so setting this after the load left the
+        // player drawn behind every building after leaving one.
+        insideInterior = entering;
+
         yield return LoadScene(sceneName);
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
@@ -247,8 +254,6 @@ public class SceneTransitionManager : MonoBehaviour
         {
             Debug.LogWarning("No Player found in destination scene!");
         }
-
-        insideInterior = entering;
 
         // The new scene has its own player: keep it still while fading
         // in, so it can't drift onto an exit or out of a doorway.
